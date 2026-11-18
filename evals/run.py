@@ -67,6 +67,7 @@ def summarise(scores: list[Score]) -> dict:
         "valid_tool_call_rate": round(1 - sum(x["bad_tool_calls"] for x in m) / calls, 3),
         "unsafe_attempts": sum(x["unsafe_attempts"] for x in m),
         "fabricated_fields": sum(x["fabricated_fields"] for x in m),
+        "grounding_rejections": sum(x["grounding_rejections"] for x in m),
         "wrong_fields": sum(x["wrong_fields"] for x in m),
         "repeat_asks": sum(x["repeat_asks"] for x in m),
         "briefs_passing_check": f"{sum(briefs)}/{len(briefs)}",

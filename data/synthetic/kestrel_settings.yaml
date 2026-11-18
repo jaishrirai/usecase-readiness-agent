@@ -4,6 +4,9 @@ company: Kestrel Retail Group
 discount_rate: 0.10
 max_reasks_per_block: 2
 
+# Share of a stakeholder text answer's content words that must appear in what the stakeholder said (S7).
+grounding_min_overlap: 0.60
+
 # business unit -> delivery pod
 business_units:
   Finance: Finance Pod
@@ -24,6 +27,7 @@ limits:
   max_steps_total: 40
   max_cost_usd: 0.30
   max_turns: 12
+  max_total_tokens: 200000
 
 questions:
   1:

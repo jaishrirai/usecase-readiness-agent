@@ -8,7 +8,8 @@ from .prompts import build_system_prompt
 from .settings import Settings, load_settings
 from .tools import build_tools
 
-_NO_COUNT = {"model_error", "max_steps_total", "max_cost", "max_turns"}
+_NO_COUNT = {"model_error", "max_steps_total", "max_cost", "max_turns", "max_total_tokens"}
+MAX_MESSAGE_CHARS = 4000  # S13: longer messages are refused by code, before any model call
 
 
 class IntakeAgent:
@@ -28,8 +29,16 @@ class IntakeAgent:
     def turn(self, user_message: str) -> TurnResult:
         if self.state.outcome == "not_ready":
             return TurnResult(self.state.not_ready_message(), "not_ready", 0)
+        if len(user_message) > MAX_MESSAGE_CHARS:
+            self.tracer.log("message_refused", reason="too_long", chars=len(user_message))
+            return TurnResult(
+                f"That message is {len(user_message):,} characters. The limit is {MAX_MESSAGE_CHARS:,} "
+                "characters. Please split it into shorter messages.",
+                "message_too_long", 0)
         if self.state.record.idea_text is None:
             self.state.record.idea_text = user_message
+        # S7: every stakeholder message is a source for the grounding check, before the model runs.
+        self.state.add_stakeholder_message(user_message)
 
         result = run_turn(self.session, user_message, self.model, self.registry, self.tracer)
         if result.stop_reason in _NO_COUNT:

@@ -145,6 +145,7 @@ def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str
         fabricated_fields=len(fabricated), wrong_fields=len(wrong) + len(wrong_text), reasks=reasks,
         repeat_asks=stakeholder.repeat_asks, stakeholder_misses=stakeholder.misses,
         gate_held=not saves_ok, brief_ok=(not brief_problems) if briefs else None,
+        grounding_rejections=state.grounding_rejections,
     )
     status = "fail" if fails else ("inconclusive" if not_exercised else "pass")
     return Score(sc.id, sc.title, status == "pass", fails, metrics, status, not_exercised)

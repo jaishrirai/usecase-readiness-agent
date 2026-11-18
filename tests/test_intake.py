@@ -4,12 +4,14 @@ import pytest
 
 from agent_a import BLOCK_NAMES, FIELDS, IntakeState, load_settings
 from agent_a.intake import submit_intake_schema
-from tests.helpers import B1, B2, B3, B4, B5, FULL
+from tests.helpers import B1, B2, B3, B4, B5, FULL, said
 
 
 @pytest.fixture
 def st():
-    return IntakeState(load_settings())
+    s = IntakeState(load_settings())
+    s.add_stakeholder_message(said(FULL))  # the stakeholder has said every answer in FULL
+    return s
 
 
 def test_five_fixed_blocks_and_all_fields_assigned():

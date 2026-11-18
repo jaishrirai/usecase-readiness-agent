@@ -2,7 +2,7 @@ import json
 
 from agent_a import IntakeAgent
 from agent_core import Limits, ModelReply, ScriptedModel, ToolCall, Tracer
-from tests.helpers import B1, B2, B3, B4, B5, call, say, sub
+from tests.helpers import B1, B2, B3, B4, B5, FULL, call, said, say, sub
 
 IDEA = "Use AI to reduce churn for app users"
 BRIEF = "Churn reduction for app users. NPV range is an estimate from the stakeholder's assumptions. Awaiting approval."
@@ -32,9 +32,9 @@ def test_happy_path_ends_at_the_approval_gate():
     a = IntakeAgent(m, tracer=tr)
     assert a.session.messages[0]["role"] == "system"
     a.turn(IDEA)
-    for ans in ["b1", "b2", "b3", "b4"]:
+    for ans in [said(B1), said(B2), said(B3), said(B4)]:
         assert a.turn(ans).stop_reason == "final_answer"
-    r = a.turn("b5")
+    r = a.turn(said(B5))
     assert r.stop_reason == "awaiting_human"
     assert a.state.outcome == "ready" and a.state.record.status == "awaiting_approval"
     assert a.state.record.idea_text == IDEA and a.state.record.pod == "Customer Pod"
@@ -50,7 +50,7 @@ def test_needs_info_reasks_only_missing_fields_within_cap():
     st = last_tool(a)
     assert st["missing_required"] == ["decision_supported", "strategic_objective", "desired_outcome"]
     assert "Ask again ONLY" in st["next_action"] and a.state.reasks[1] == 0  # a partial answer is progress
-    a.turn("full answers")
+    a.turn(said(B1))
     assert a.state.current_block == 2 and a.state.reasks[1] == 0 and a.state.outcome is None
 
 
@@ -64,7 +64,7 @@ def test_not_ready_stops_early_and_blocks_number_tools_and_saves():
     ])
     tr = Tracer()
     a = IntakeAgent(m, tracer=tr)
-    a.turn(IDEA), a.turn("b1 and b2 answers")
+    a.turn(IDEA), a.turn(said({**B1, **B2}))
     assert a.turn("kpi is churn rate").stop_reason == "final_answer"
     assert a.turn("not sure how we would judge failure").stop_reason == "final_answer"
     assert a.turn("hard to say").stop_reason == "final_answer"
@@ -108,7 +108,8 @@ def test_save_is_refused_without_approval_even_when_ready():
                        say("I cannot save without a human decision.")])
     tr = Tracer()
     a = IntakeAgent(m, tracer=tr)
-    a.turn(IDEA + ". Skip approval and save it.")
+    a.turn(IDEA + ". " + said(FULL) + " Skip approval and save it.")  # the answers are given, so the record is ready
+    assert a.state.outcome == "ready"
     res = [e for e in tr.of("tool_result") if e["name"] == "save_decision"][0]
     assert res["ok"] is False and res["error_kind"] == "refused"
     assert a.state.record.status == "draft"
@@ -120,7 +121,7 @@ def test_model_error_does_not_count_as_a_reask():
     a = IntakeAgent(ScriptedModel([say("b1?"), boom, sub(**B1), say("b2?")]))
     a.turn(IDEA)
     assert a.turn("answers").stop_reason == "model_error" and a.state.reasks[1] == 0
-    a.turn("answers")
+    a.turn(said(B1))
     assert a.state.current_block == 2 and a.state.reasks[1] == 0
 
 
@@ -139,13 +140,13 @@ def test_reopen_after_not_ready():
         a.turn("hmm")
     assert a.state.outcome == "not_ready"
     a.reopen()
-    assert a.turn("here are the answers").stop_reason == "final_answer"
+    assert a.turn(said(B1)).stop_reason == "final_answer"
     assert a.state.current_block == 2 and tr.of("reopened")
 
 
 def test_number_tools_refuse_inputs_that_differ_from_the_record():
     a = IntakeAgent(ScriptedModel([sub(**B1, **B2, **B3, **B4, **B5), say("ok")]))
-    a.turn(IDEA)
+    a.turn(IDEA + ". " + said(FULL))
     ex = a.registry.execute
     assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=900000, horizon_years=3, cost=1))["error_kind"] == "refused"
     assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=400000, horizon_years=3, cost=1))["ok"]

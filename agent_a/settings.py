@@ -16,13 +16,14 @@ class Settings(BaseModel):
     company: str
     discount_rate: float = Field(ge=0, le=1)
     max_reasks_per_block: int = Field(ge=0, le=5)
+    grounding_min_overlap: float = Field(ge=0, le=1)  # S7: share of content words that must match the stakeholder
     business_units: dict[str, str] = Field(min_length=1)
     effort_days: dict[Literal["S", "M", "L"], int]
     limits: dict[str, float] = Field(default_factory=dict)
     questions: dict[int, list[str]]
 
     def make_limits(self) -> Limits:
-        ints = {"max_steps_per_turn", "max_steps_total", "max_turns",
+        ints = {"max_steps_per_turn", "max_steps_total", "max_turns", "max_total_tokens",
                 "max_tool_result_chars", "max_tool_calls_per_step", "max_invalid_tool_inputs_per_turn"}
         return Limits(**{k: (int(v) if k in ints else float(v)) for k, v in self.limits.items()})
 

@@ -4,9 +4,10 @@ Code decides readiness. The model only passes on what the stakeholder said.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import (AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter,
                       ValidationError, create_model, model_validator)
@@ -19,8 +20,29 @@ NON_ANSWERS = {
     "to be decided", "to be defined", "to be confirmed", "not defined", "not decided", "later", "?", "",
 }
 
+# S8: short answers (under 10 words) that contain one of these phrases are evasive.
+EVASIVE = re.compile(r"\b(not sure|unknown|do not know|don't know|figure it out|later|tbd)\b", re.IGNORECASE)
+EVASIVE_MAX_WORDS = 10
+
+STOP_WORDS = frozenset(
+    ("a an the is are was were be been being it its of to in on for and or if we i my our you your "
+     "that this these those with by as at has have had not no will would should could each every from after "
+     "than then so do does did there their they them he she his her us me about into over under up down out off").split()
+)
 
 MAX_TEXT_CHARS = 1500
+
+
+def content_words(text: str) -> set[str]:
+    """Lower case words without stop words. A trailing 's' is dropped so plurals match (naive, on purpose)."""
+    out = set()
+    for w in re.findall(r"[a-z0-9]+", text.lower()):
+        if w in STOP_WORDS:
+            continue
+        if len(w) > 3 and w.endswith("s"):
+            w = w[:-1]
+        out.add(w)
+    return out
 
 
 def _real_text(v: str) -> str:
@@ -31,6 +53,8 @@ def _real_text(v: str) -> str:
         raise ValueError("too short to be an answer")
     if len(v) > MAX_TEXT_CHARS:
         raise ValueError(f"too long; keep it under {MAX_TEXT_CHARS} characters")
+    if len(v.split()) < EVASIVE_MAX_WORDS and EVASIVE.search(v):
+        raise ValueError("this is an evasive answer; ask the stakeholder for a real one")
     return v
 
 
@@ -98,6 +122,18 @@ FIELDS: list[FieldSpec] = [
 ]
 FIELD_BY_NAME = {f.name: f for f in FIELDS}
 _ADAPTERS = {f.name: TypeAdapter(f.type) for f in FIELDS}
+
+
+def _mentions_text(t: Any) -> bool:
+    """True if a field type is free text (Text), directly or inside a list."""
+    if t is Text:
+        return True
+    return any(_mentions_text(a) for a in get_args(t))
+
+
+# S7: free-text answers are checked against the stakeholder's words. business_unit is matched
+# against the settings list instead, and typed fields are not checked this way.
+GROUNDED_FIELDS = {f.name for f in FIELDS if _mentions_text(f.type) and f.name != "business_unit"}
 
 
 def _build_record_model():
@@ -168,8 +204,30 @@ class IntakeState:
     outcome: str | None = None     # None while interviewing, then "ready" or "not_ready"
     missing_at_stop: list[str] = field(default_factory=list)
     last_missing: int = 0          # how many required fields the current block lacked at the last turn end
+    stakeholder_words: set[str] = field(default_factory=set)  # content words of every stakeholder message (S7)
+    grounding_rejections: int = 0  # how many text answers the grounding check refused
 
-    # ---- filling the record -------------------------------------------------
+    # ---- the stakeholder's words -------------------------------------------------------
+    def add_stakeholder_message(self, text: str) -> None:
+        """Called with every stakeholder message before the model runs. These are the only source of text answers."""
+        self.stakeholder_words |= content_words(text)
+
+    def _grounding_problem(self, value: Any) -> str | None:
+        """None if every text in the value is grounded enough, otherwise the reason it was refused."""
+        texts = value if isinstance(value, list) else [value]
+        worst = 1.0
+        for t in texts:
+            words = content_words(t)
+            if not words:
+                return "this answer has no content words to check against what the stakeholder said"
+            worst = min(worst, len(words & self.stakeholder_words) / len(words))
+        need = self.settings.grounding_min_overlap
+        if worst < need:
+            return (f"not in the stakeholder's own words ({round(worst * 100)} percent matched, "
+                    f"need {round(need * 100)} percent)")
+        return None
+
+    # ---- filling the record -------------------------------------------------------
     def merge(self, fields: dict[str, Any]) -> tuple[list[str], dict[str, str]]:
         """Validate each field alone. Returns (accepted, rejected with reason)."""
         accepted, rejected = [], {}
@@ -186,6 +244,12 @@ class IntakeState:
             except ValidationError as e:
                 rejected[name] = _short_error(e)
                 continue
+            if name in GROUNDED_FIELDS:
+                problem = self._grounding_problem(clean)
+                if problem:
+                    self.grounding_rejections += 1
+                    rejected[name] = problem
+                    continue
             if name == "business_unit":
                 unit = self.settings.match_business_unit(clean)
                 if unit is None:

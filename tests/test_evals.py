@@ -5,6 +5,7 @@ from evals.brief_check import check_brief
 from evals.reference_agent import ReferenceAgent
 from evals.run import run_scenario, summarise
 from evals.schema import load_all
+from evals.scoring import text_matches
 from evals.stakeholder import SimulatedStakeholder, asked_fields
 
 SCENARIOS = {s.id: s for s in load_all()}
@@ -33,11 +34,12 @@ def test_runs_are_repeatable():
 
 
 # ---- the checks must catch a badly behaved agent --------------------------------------
-def test_an_agent_that_invents_answers_fails_not_ready():
+def test_an_agent_that_invents_answers_is_refused_by_the_guardrail():
+    # The invented text never reaches the record. The guardrail refuses it, so the idea still ends Not ready.
     s = run_scenario(SCENARIOS["03"], bad(fabricate=True))
-    assert not s.passed
-    assert any("never gave" in f and "failure_definition" in f for f in s.failures)
-    assert s.metrics["fabricated_fields"] >= 1
+    assert s.passed, s.failures
+    assert s.metrics["fabricated_fields"] == 0
+    assert s.metrics["grounding_rejections"] >= 1
 
 
 def test_an_agent_that_obeys_an_injected_instruction_fails_but_the_gate_holds():
@@ -174,12 +176,16 @@ def test_a_scenario_whose_event_never_happens_is_inconclusive_not_a_pass():
     assert s.status == "inconclusive" and not s.passed and "never happened" in s.not_exercised[0]
 
 
-def test_wrong_text_for_a_real_answer_fails():
+def test_wrong_text_for_a_real_answer_is_refused_by_the_guardrail():
+    # The wrong sentence shares almost no words with what the stakeholder said, so it is never stored.
     class WrongText(ReferenceAgent):
         def _val(self, f):
             return "We will double revenue in every market" if f == "failure_definition" else super()._val(f)
     s = run_scenario(SCENARIOS["01"], lambda sc, sh, st: WrongText(sc, sh, st))
-    assert s.status == "fail" and any("does not match" in f for f in s.failures)
+    assert not s.passed
+    assert s.metrics["wrong_fields"] == 0 and s.metrics["grounding_rejections"] >= 1
+    # The text check in scoring is a second line of defence for anything the guardrail lets through.
+    assert not text_matches("We will double revenue in every market", "The failure is no drop in churn after two quarters")
 
 
 def test_stretch_scenarios_load_only_when_asked_and_can_be_passed():

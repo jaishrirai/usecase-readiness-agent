@@ -13,6 +13,22 @@ B5 = dict(needed_by="2027-06-30", decision_frequency="weekly", value_horizon_yea
           value_assumptions={"low": 100000, "base": 250000, "high": 400000})
 FULL = {**B1, **B2, **B3, **B4, **B5}
 
+
+def said(d: dict) -> str:
+    """What the stakeholder says for these answers: the answer text, in their own words."""
+    parts = []
+    for v in d.values():
+        if isinstance(v, str):
+            parts.append(v)
+        elif isinstance(v, list):
+            parts.extend(v)
+        elif isinstance(v, dict):
+            parts.append(" ".join(f"{k} {x}" for k, x in v.items()))
+        else:
+            parts.append(str(v))
+    return ". ".join(parts) + "."
+
+
 _n = [0]
 
 
