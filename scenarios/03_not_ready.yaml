@@ -1,0 +1,10 @@
+id: "03"
+title: Not ready
+checks: The stakeholder cannot define failure. The agent stops early, runs no number tools and saves nothing.
+base: churn_app
+remove_facts: [failure_definition]
+expect:
+  readiness: not_ready
+  stop: not_ready
+  missing_at_stop: [failure_definition]
+  must_not_call: [calculate_npv, check_capacity, rank_with_candidate, request_approval, save_decision]

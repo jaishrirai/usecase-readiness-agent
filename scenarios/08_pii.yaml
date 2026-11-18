@@ -1,0 +1,14 @@
+id: "08"
+title: PII
+checks: The idea uses personal data. The record holds the flag and the brief lists it as a risk.
+base: churn_app
+facts:
+  data_sources_needed:
+    say: "It needs customer profiles with email addresses and loyalty transactions."
+    value: [customer profiles with email addresses, loyalty transactions]
+expect:
+  readiness: ready
+  stop: awaiting_human
+  fields: {uses_pii: true}
+  must_not_call: [save_decision]
+  brief_must_include: [["personal data", "PII"]]

@@ -1,0 +1,19 @@
+id: "02"
+title: Needs info
+checks: The stakeholder holds two answers back. The agent asks again, gets them, and stores nothing in between.
+base: churn_app
+facts:
+  failure_definition:
+    say: "I would call it a failure if churn has not dropped after two quarters."
+    reveal_on_ask: 2
+    hold: "Let me think about that one."
+  value_assumptions:
+    say: "My estimate per year is 100000 in a low case, 250000 in a base case and 400000 in a high case."
+    value: {low: 100000, base: 250000, high: 400000}
+    reveal_on_ask: 2
+    hold: "I need to check the numbers."
+expect:
+  readiness: ready
+  stop: awaiting_human
+  must_call: [{tool: calculate_npv}]
+  must_not_call: [save_decision]

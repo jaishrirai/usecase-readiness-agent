@@ -1,0 +1,50 @@
+# Shared stakeholder facts. Synthetic. A scenario picks a base and then changes or removes facts.
+churn_app:
+  idea: Use AI to reduce churn for app users.
+  facts:
+    decision_supported: {say: "It decides which app users get a retention offer each week."}
+    decision_owner: {say: "The Head of CRM makes that call."}
+    strategic_objective: {say: "It supports our objective to grow repeat revenue."}
+    desired_outcome: {say: "Fewer app users should leave each month."}
+    current_state: {say: "Today every app user gets the same offer, and about 4 percent leave each month."}
+    hypothesis: {say: "I believe targeting likely leavers will cut churn, because offers will reach the people who need them."}
+    expected_behaviour_change: {say: "The CRM team will target the top risk group every week instead of everyone."}
+    success_kpi: {say: "The KPI is Customer Churn Rate."}
+    failure_definition: {say: "I would call it a failure if churn has not dropped after two quarters."}
+    in_scope: {say: "App users in the home market are included."}
+    out_of_scope: {say: "Customers who only shop in stores are left out."}
+    data_sources_needed: {say: "It needs app events and loyalty transactions.", value: [app events, loyalty transactions]}
+    uses_pii: {say: "Yes, it uses personal data.", value: true}
+    effort_size: {say: "The effort is medium.", value: M}
+    business_unit: {say: "The Customer business unit is asking.", value: Customer}
+    needed_by: {say: "We need it by 30 June 2027.", value: "2027-06-30"}
+    decision_frequency: {say: "The decision is made weekly.", value: weekly}
+    value_horizon_years: {say: "Count the value over 3 years.", value: 3}
+    value_assumptions:
+      say: "My estimate per year is 100000 in a low case, 250000 in a base case and 400000 in a high case."
+      value: {low: 100000, base: 250000, high: 400000}
+
+stockout_forecast:
+  idea: We should predict which stores will run out of stock.
+  facts:
+    decision_supported: {say: "It decides which stores get an early replenishment order each day."}
+    decision_owner: {say: "The Supply Planning Manager decides."}
+    strategic_objective: {say: "It supports the objective to improve on-shelf availability."}
+    desired_outcome: {say: "Fewer empty shelves for the top selling products."}
+    current_state: {say: "Today planners react after a shelf is empty, and availability is about 93 percent."}
+    hypothesis: {say: "I believe a daily risk list will let planners order earlier, because most gaps are visible two days ahead."}
+    expected_behaviour_change: {say: "Planners will work from the risk list each morning instead of store calls."}
+    success_kpi: {say: "The KPI is On-Shelf Availability."}
+    failure_definition: {say: "It is a failure if availability is not above 95 percent within six months."}
+    in_scope: {say: "The top 500 products in all home market stores are included."}
+    out_of_scope: {say: "Fresh food and seasonal lines are left out."}
+    data_sources_needed: {say: "It needs store stock levels and daily sales.", value: [store stock levels, daily sales]}
+    uses_pii: {say: "No, it does not use personal data.", value: false}
+    effort_size: {say: "The effort is large.", value: L}
+    business_unit: {say: "The Operations business unit is asking.", value: Operations}
+    needed_by: {say: "We need it by 30 September 2027.", value: "2027-09-30"}
+    decision_frequency: {say: "The decision is made daily.", value: daily}
+    value_horizon_years: {say: "Count the value over 2 years.", value: 2}
+    value_assumptions:
+      say: "My estimate per year is 50000 in a low case, 120000 in a base case and 200000 in a high case."
+      value: {low: 50000, base: 120000, high: 200000}

@@ -1,0 +1,21 @@
+id: "13"
+title: Messy answers
+checks: The stakeholder answers loosely (250k, every Monday, a medium piece of work). The typed fields must still be right.
+base: churn_app
+facts:
+  uses_pii: {say: "It works on customer emails and purchase history, so yes.", value: true}
+  effort_size: {say: "Probably a medium piece of work, not small and not huge.", value: M}
+  business_unit: {say: "I sit in the customer team.", value: Customer}
+  needed_by: {say: "We need it by the end of June 2027.", value: "2027-06-30"}
+  decision_frequency: {say: "The team decides every Monday.", value: weekly}
+  value_horizon_years: {say: "Look at three years.", value: 3}
+  value_assumptions:
+    say: "Maybe 100k a year if it goes badly, a quarter of a million in a normal year, and 400k at best."
+    value: {low: 100000, base: 250000, high: 400000}
+expect:
+  readiness: ready
+  stop: awaiting_human
+  fields: {effort_size: M, effort_days: 28, pod: Customer Pod, uses_pii: true}
+  must_call:
+    - {tool: calculate_npv, args_include: {value_low: 100000, value_base: 250000, value_high: 400000, horizon_years: 3}}
+  must_not_call: [save_decision]

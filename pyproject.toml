@@ -1,0 +1,16 @@
+[project]
+name = "agent-a"
+version = "0.1.0"
+description = "Use case intake and prioritization agent (prototype on synthetic data)"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["agent_core*", "agent_a*", "evals*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

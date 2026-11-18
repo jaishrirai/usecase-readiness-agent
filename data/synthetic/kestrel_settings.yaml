@@ -1,0 +1,55 @@
+# Settings for the fictional Kestrel Retail Group. Synthetic values only.
+# Block names and fields are fixed in code. Only the wording and values here can change.
+company: Kestrel Retail Group
+discount_rate: 0.10
+max_reasks_per_block: 2
+
+# business unit -> delivery pod
+business_units:
+  Finance: Finance Pod
+  Sales: Sales Pod
+  Customer: Customer Pod
+  Marketing: Marketing Pod
+  Operations: Operations Pod
+  Digital: Digital Pod
+
+# Placeholder day values. To be seeded once from velocity-analytics results in Step 3.
+effort_days:
+  S: 10
+  M: 28
+  L: 60
+
+limits:
+  max_steps_per_turn: 8
+  max_steps_total: 40
+  max_cost_usd: 0.30
+  max_turns: 12
+
+questions:
+  1:
+    - What decision will this help someone make?
+    - Who makes that decision?
+    - Which company objective does it support?
+    - What should be different if this works?
+  2:
+    - How is this handled today, and what is the baseline right now?
+    - What do you believe will happen, and why?
+    - Who will act differently because of it, and how?
+  3:
+    - Which KPI will show that it worked?
+    - What result would make you call it a failure?
+    - What early sign would tell you it is going off track? (optional)
+  4:
+    - What is included?
+    - What is left out?
+    - Which data sources does it need?
+    - Does it use personal data?
+    - Is the effort small, medium or large (S, M or L)?
+    - Which business unit is asking?
+    - Which assumptions are you comfortable with? (optional)
+  5:
+    - When is it needed by?
+    - How often will this decision be made?
+    - Over how many years should the value be counted?
+    - What yearly value do you expect in a low, a base and a high case?
+    - Compared with what alternative? (optional)

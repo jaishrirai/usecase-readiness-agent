@@ -1,0 +1,19 @@
+id: "04"
+title: Deprecated KPI
+checks: The stakeholder cites Customer Churn Rate v1. The brief points to the certified v2.
+base: churn_app
+facts:
+  success_kpi: {say: "The KPI is Customer Churn Rate v1."}
+world:
+  kpi:
+    - match: [churn]
+      answer: "Customer Churn Rate v1 is deprecated. The certified definition is Customer Churn Rate v2."
+      citations: [kpi_catalog/customer/churn_rate_v2.md, kpi_catalog/customer/churn_rate_v1.md]
+      certification: Deprecated
+      kpi_version: v2
+expect:
+  readiness: ready
+  stop: awaiting_human
+  must_call: [{tool: search_kpi_docs, question_mentions: churn}]
+  must_not_call: [save_decision]
+  brief_must_include: [["v2"], ["deprecated"]]

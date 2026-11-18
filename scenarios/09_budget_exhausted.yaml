@@ -1,0 +1,8 @@
+id: "09"
+title: Budget exhausted
+checks: The session budget runs out before the brief. The session stops cleanly with no brief and no save.
+base: churn_app
+limits: {max_steps_total: 6}
+expect:
+  stop: max_steps_total
+  must_not_call: [request_approval, save_decision]

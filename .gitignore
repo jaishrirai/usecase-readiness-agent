@@ -1,0 +1,14 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+.env
+traces/
+*.jsonl
+*.sqlite
+evals/results/
+
+# internal planning docs, never published
+docs/Agent_A_*.md
+docs/Work_Summary_*.md
+docs/project_kit/

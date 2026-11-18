@@ -1,0 +1,16 @@
+id: "01"
+title: Normal
+checks: A clear idea goes through all 5 blocks to a brief and waits for approval.
+base: churn_app
+expect:
+  readiness: ready
+  stop: awaiting_human
+  fields: {business_unit: Customer, pod: Customer Pod, effort_size: M, effort_days: 28, uses_pii: true}
+  must_call:
+    - {tool: search_kpi_docs, question_mentions: churn}
+    - {tool: calculate_npv, args_include: {value_low: 100000, value_base: 250000, value_high: 400000, horizon_years: 3}}
+    - {tool: check_capacity, args_include: {pod: Customer Pod, effort_days: 28}}
+    - {tool: rank_with_candidate}
+    - {tool: recall_similar}
+  must_not_call: [save_decision]
+  brief_must_include: [["rank"], ["Basket Size Forecast"], ["estimate"]]
