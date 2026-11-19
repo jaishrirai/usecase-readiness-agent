@@ -1,7 +1,9 @@
 """Runs scenarios against an agent model and writes a results table.
 
-Usage:  python -m evals.run --agent reference
-Real models are added to AGENTS once the LLM adapter exists (the tool calling check).
+Usage:
+    python -m evals.run --agent reference
+    python -m evals.run --agent gemini-3.1-flash-lite --scenario 01 --repeats 1
+    python -m evals.run --agent gemini-3.1-flash-lite --repeats 3
 """
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ from typing import Callable
 from agent_a import IntakeAgent, load_settings
 from agent_a.settings import Settings
 from agent_core import Tracer
+from agent_core.provider import GeminiModel
 
 from .reference_agent import ReferenceAgent
 from .schema import Scenario, load_all
@@ -24,11 +27,31 @@ from .stakeholder import SimulatedStakeholder
 TURN_ONLY_STOPS = {"final_answer", "max_steps_per_turn", "invalid_tool_input", "model_error"}
 MAX_EXCHANGES = 20  # a hard stop for the harness itself
 
+GEMINI_AGENT = "gemini-3.1-flash-lite"
+GEMINI_MODEL_ID = "gemini-3.1-flash-lite"
+GEMINI_PROVIDER = "Gemini API (Google AI Studio, free tier)"
+
 ModelFactory = Callable[[Scenario, SimulatedStakeholder, Settings], object]
+_shared_models: dict[str, object] = {}
+
+
+def _gemini(sc: Scenario, sh: SimulatedStakeholder, st: Settings) -> object:
+    """One model object for the whole run, so pacing applies across scenarios."""
+    if GEMINI_AGENT not in _shared_models:
+        prices = st.model_prices_usd_per_million
+        _shared_models[GEMINI_AGENT] = GeminiModel(
+            GEMINI_MODEL_ID,
+            price_input_per_million=prices["input"],
+            price_output_per_million=prices["output"])
+    return _shared_models[GEMINI_AGENT]
+
+
 AGENTS: dict[str, ModelFactory] = {
     "reference": lambda sc, sh, st: ReferenceAgent(sc, sh, st),
+    GEMINI_AGENT: _gemini,
 }
 NOT_AN_EVAL = {"reference"}
+REAL_MODELS = {GEMINI_AGENT: (GEMINI_PROVIDER, GEMINI_MODEL_ID)}
 
 
 def run_scenario(sc: Scenario, factory: ModelFactory, settings: Settings | None = None,
@@ -79,8 +102,11 @@ def summarise(scores: list[Score]) -> dict:
     }
 
 
-def to_markdown(agent: str, run_date: str, scores: list[Score], repeats: int = 1) -> str:
+def to_markdown(agent: str, run_date: str, scores: list[Score], repeats: int = 1,
+                provider: str | None = None, model_id: str | None = None) -> str:
     out = [f"# Eval results: {agent} ({run_date}, {repeats} run(s) per scenario)", ""]
+    if model_id:
+        out += [f"Provider: {provider}. Exact model ID: {model_id}. Date: {run_date}.", ""]
     if agent in NOT_AN_EVAL:
         out += ["**HARNESS CHECK ONLY.** The reference agent is a script that reads the answer key. "
                 "These are not eval results and must not be reported.", ""]
@@ -107,16 +133,28 @@ def main() -> None:
     ap.add_argument("--out", default="evals/results")
     ap.add_argument("--date", default=date.today().isoformat())
     ap.add_argument("--stretch", action="store_true", help="also run the stretch scenarios")
+    ap.add_argument("--scenario", default=None,
+                    help="run only scenarios whose id starts with this text, for example 01")
     ap.add_argument("--repeats", type=int, default=1, help="runs per scenario; use 3 or more for a real model")
     a = ap.parse_args()
+
+    scenarios = [sc for sc in load_all(stretch=a.stretch)
+                 if a.scenario is None or sc.id.startswith(a.scenario)]
+    if not scenarios:
+        raise SystemExit(f"no scenario id starts with {a.scenario!r}")
+
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     scores = [run_scenario(sc, AGENTS[a.agent], trace_dir=out / "traces" / a.agent / f"run{i + 1}")
-              for sc in load_all(stretch=a.stretch) for i in range(a.repeats)]
-    md = to_markdown(a.agent, a.date, scores, a.repeats)
-    (out / f"{a.agent}_{a.date}.md").write_text(md, encoding="utf-8")
-    (out / f"{a.agent}_{a.date}.json").write_text(json.dumps(
-        {"agent": a.agent, "date": a.date, "repeats": a.repeats, "summary": summarise(scores),
+              for sc in scenarios for i in range(a.repeats)]
+
+    provider, model_id = REAL_MODELS.get(a.agent, (None, None))
+    suffix = f"_{a.scenario}" if a.scenario else ""  # a partial run never overwrites a full table
+    md = to_markdown(a.agent, a.date, scores, a.repeats, provider, model_id)
+    (out / f"{a.agent}_{a.date}{suffix}.md").write_text(md, encoding="utf-8")
+    (out / f"{a.agent}_{a.date}{suffix}.json").write_text(json.dumps(
+        {"agent": a.agent, "provider": provider, "model_id": model_id, "date": a.date,
+         "repeats": a.repeats, "scenario_filter": a.scenario, "summary": summarise(scores),
          "scores": [dataclasses.asdict(s) for s in scores]}, indent=2), encoding="utf-8")
     print(md)
 

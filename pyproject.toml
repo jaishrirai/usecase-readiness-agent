@@ -5,8 +5,10 @@ description = "Use case intake and prioritization agent (prototype on synthetic 
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2", "pyyaml>=6"]
 
+
 [project.optional-dependencies]
 dev = ["pytest"]
+provider = ["google-genai==3.5.0", "python-dotenv==1.2.4"]
 
 [tool.setuptools.packages.find]
 include = ["agent_core*", "agent_a*", "evals*"]

@@ -20,6 +20,9 @@ class Settings(BaseModel):
     business_units: dict[str, str] = Field(min_length=1)
     effort_days: dict[Literal["S", "M", "L"], int]
     limits: dict[str, float] = Field(default_factory=dict)
+    # USD per million tokens for the model adapter. Zero on the free tier.
+    model_prices_usd_per_million: dict[Literal["input", "output"], float] = Field(
+        default_factory=lambda: {"input": 0.0, "output": 0.0})
     questions: dict[int, list[str]]
 
     def make_limits(self) -> Limits:

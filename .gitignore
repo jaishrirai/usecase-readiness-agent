@@ -6,7 +6,9 @@ __pycache__/
 traces/
 *.jsonl
 *.sqlite
-evals/results/
+
+# harness checks (the reference agent) are not results and are never published
+evals/results/reference_*
 
 # internal planning docs, never published
 docs/Agent_A_*.md
