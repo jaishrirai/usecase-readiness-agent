@@ -13,18 +13,21 @@ the next request if it is missing. The adapter keeps each signature and sends it
 
 Rate limits: the free tier allows 15 requests a minute. Calls are spaced at least
 PACE_SECONDS apart (13 a minute), so per-minute 429 errors are rare. A 429 that still
-happens is retried twice, with a short wait.
+happens is retried twice, with a short wait. A 503 (UNAVAILABLE, high demand) is retried the same
+way, with a longer wait, because the service needs time to recover.
 """
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 from .model import ModelReply, ToolCall
 
-RETRY_ATTEMPTS = 2        # retries after the first attempt, rate limit (429) errors only
+RETRY_ATTEMPTS = 2        # retries after the first attempt, for rate limit (429) and 503 errors only
 RETRY_WAIT_SECONDS = 2.0  # wait grows by this amount on each retry
+TRANSIENT_WAIT_SECONDS = 10.0  # wait before a 503 retry; grows by this amount on each retry
 PACE_SECONDS = 4.5        # minimum gap between calls: 13 a minute, under the 15 RPM limit
 TEMPERATURE = 0.0         # same answers on reruns, where the API allows it
 
@@ -135,6 +138,12 @@ def is_rate_limit(error: Exception) -> bool:
     return getattr(error, "code", None) == 429 or "429" in text or "RESOURCE_EXHAUSTED" in text
 
 
+def is_transient(error: Exception) -> bool:
+    """A 503 UNAVAILABLE (high demand) is the service failing, not the request. Worth a retry."""
+    text = str(error)
+    return getattr(error, "code", None) == 503 or bool(re.search(r"\b503\b", text)) or "UNAVAILABLE" in text
+
+
 def is_daily_limit(error: Exception) -> bool:
     """A daily quota does not reset within a few seconds, so retrying is pointless."""
     text = str(error).lower()
@@ -191,10 +200,12 @@ class GeminiModel:
                     model=self.model_id, contents=contents, config=config)
                 return _to_dict(resp)
             except Exception as error:
-                if not is_rate_limit(error) or is_daily_limit(error) or attempt >= RETRY_ATTEMPTS:
+                transient = is_transient(error)
+                rate_limited = is_rate_limit(error) and not is_daily_limit(error)
+                if not (transient or rate_limited) or attempt >= RETRY_ATTEMPTS:
                     raise
                 attempt += 1
-                self._sleep(RETRY_WAIT_SECONDS * attempt)
+                self._sleep((TRANSIENT_WAIT_SECONDS if transient else RETRY_WAIT_SECONDS) * attempt)
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ModelReply:
         system, contents = to_gemini_contents(messages, self._signatures)

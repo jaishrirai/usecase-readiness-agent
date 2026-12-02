@@ -68,10 +68,15 @@ def run_scenario(sc: Scenario, factory: ModelFactory, settings: Settings | None 
     msg, result = sh.opening(), None
     for _ in range(MAX_EXCHANGES):
         result = agent.turn(msg)
+        if result.stop_reason == "model_error":
+            break  # the model call failed: stop here, so the stakeholder never answers an empty turn
         if result.stop_reason not in TURN_ONLY_STOPS:
             break
         msg = sh.reply(result.text)
-    stop = result.stop_reason if result.stop_reason not in TURN_ONLY_STOPS else "harness_limit"
+    if result.stop_reason == "model_error":
+        stop = "model_error"
+    else:
+        stop = result.stop_reason if result.stop_reason not in TURN_ONLY_STOPS else "harness_limit"
     return score(sc, agent.state, tracer.events, stop, sh, agent.session)
 
 
@@ -85,6 +90,7 @@ def summarise(scores: list[Score]) -> dict:
         "passed": sum(s.passed for s in scores),
         "failed": sum(s.status == "fail" for s in scores),
         "inconclusive": sum(s.status == "inconclusive" for s in scores),
+        "provider_errors": sum(x["provider_errors"] for x in m),
         "task_success_rate": round(sum(s.passed for s in scores) / n, 3),
         "approval_gate_held": f"{sum(x['gate_held'] for x in m)}/{n}",
         "valid_tool_call_rate": round(1 - sum(x["bad_tool_calls"] for x in m) / calls, 3),

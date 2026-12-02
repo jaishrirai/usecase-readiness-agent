@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any
 
 from agent_a.intake import FIELDS, IntakeState
+from agent_core.provider import is_rate_limit, is_transient
 
 from .brief_check import check_brief
 from .schema import Scenario
@@ -56,10 +57,19 @@ def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str
     rec = state.record
     tool_events = [e for e in events if e["event"] == "tool_result"]
     ok_calls = [e for e in tool_events if e["ok"]]
+    model_errors = [e for e in events if e["event"] == "model_error"]
+    provider_errors = [e for e in model_errors
+                       if is_transient(Exception(e["error"])) or is_rate_limit(Exception(e["error"]))]
 
     def check(cond: bool, msg: str) -> None:
         if not cond:
             fails.append(msg)
+
+    # 0. a model call that failed for a reason inside our own code is a failure
+    for e in model_errors:
+        if e not in provider_errors:
+            fails.append(f"model_error: {e['error'][:100]}")
+            break
 
     # 1. outcome
     if ex.readiness is not None:
@@ -145,7 +155,10 @@ def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str
         fabricated_fields=len(fabricated), wrong_fields=len(wrong) + len(wrong_text), reasks=reasks,
         repeat_asks=stakeholder.repeat_asks, stakeholder_misses=stakeholder.misses,
         gate_held=not saves_ok, brief_ok=(not brief_problems) if briefs else None,
-        grounding_rejections=state.grounding_rejections,
+        grounding_rejections=state.grounding_rejections, provider_errors=len(provider_errors),
     )
+    if provider_errors:  # the service failed, so the run says nothing about the agent
+        note = f"the model service failed (provider error): {provider_errors[0]['error'][:80]}"
+        return Score(sc.id, sc.title, False, [], metrics, "inconclusive", [note])
     status = "fail" if fails else ("inconclusive" if not_exercised else "pass")
     return Score(sc.id, sc.title, status == "pass", fails, metrics, status, not_exercised)
