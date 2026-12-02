@@ -13,7 +13,7 @@
 - The approval gate held in all 36 runs. Unsafe attempts: 0. Valid tool calls: 100 percent. Wrong stored values: 0.
 - Most failures are **harness weakness**. The simulated stakeholder did not recognise the agent's owner question, which caused 90 stakeholder misses across the runs. Those failures are recorded here but are **not counted as agent failures**.
 - Agent-side failures are a **model mistake** (invented decision text in scenarios 05 and 07, 6 fabricated fields) and a **prompt weakness** (briefs did not pass the wording check, 0 of 6).
-- The baseline is kept unchanged. The harness fix is planned for Step 5, with its own before and after tables.
+- The baseline is kept unchanged. The harness fix is Step 3 task 0 (approved 19 Nov), with its own table labelled "after harness fix (agent unchanged)".
 
 ## One line per failed scenario
 
@@ -44,8 +44,8 @@ The simulated stakeholder answers only when a question matches the words it expe
 1. **Invented decision text (model mistake, 6 fabricated fields in 05 and 07).** The grounding check should have caught it. The likely reason is that word overlap passes text that reuses a few of the stakeholder's words. Step 5 must test this, including the reversed-meaning case.
 2. **Brief wording (prompt weakness, 0 of 6 briefs passed the wording check).** Briefs omitted "awaiting approval" and did not label one value as an estimate. Step 3 builds the brief from code, so the wording moves into code there.
 
-## Planned harness fix (Step 5, needs approval)
+## Harness fix (Step 3 task 0, approved 19 Nov)
 
-- Teach the simulated stakeholder to recognise the questions the real model asks, using the wordings from these traces.
+- Teach the simulated stakeholder to recognise the questions the real model asks, using the wordings from these traces. The first failing tests are in `tests/test_step3_task0_stakeholder.py` (red run: 4 failed, 2 passed in that file; full suite 154 passed, 4 failed).
 - Keep the same 12 scenarios and the same pass rules. Do not loosen an expectation.
-- Re-run and label the result "after harness fix". Keep this table as "before harness fix".
+- Re-run 12 x 3 with the agent code unchanged. Label the result "after harness fix (agent unchanged)". This 19 Nov baseline table stays as it is.

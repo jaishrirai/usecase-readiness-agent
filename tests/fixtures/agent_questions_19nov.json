@@ -1,0 +1,58 @@
+[
+  {
+    "source": "19 Nov baseline, run1, scenario 01",
+    "text": "To help you with this, I need a bit more detail. Could you please tell me:\n\n1. What specific decision will this AI help someone make?\n2. Who is the person or role responsible for making that decision?\n3. Which company strategic objective does this support?\n4. What should be different in the business if this works?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 01",
+    "text": "I understand. To clarify, who is the person or role responsible for making the decision on which app users receive a retention offer?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 01",
+    "text": "I need to know the job title or role of the person who will be responsible for making the decision about which app users receive a retention offer."
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 01",
+    "text": "I apologize for the confusion. I am trying to complete the intake record for your idea.\n\nTo move forward, I just need to know the **job title or role** of the person who will be responsible for making the decision about which app users receive a retention offer."
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 01",
+    "text": "I apologize for the repetition. I need to record who is responsible for the decision to send retention offers. \n\nCould you please tell me the **job title or role** of the person who will make that decision?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 05",
+    "text": "To help me get this intake started, could you please clarify a few details about the decision?\n\n1. Who will be the decision owner?\n2. Which company strategic objective does this support?\n3. What should be different if this works (the desired outcome)?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 05",
+    "text": "Thank you. Moving to the next block:\n\n1. How is this handled today, and what is the baseline right now?\n2. What do you believe will happen if we implement this, and why?\n3. Who will act differently because of it, and how?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 05",
+    "text": "Thank you. For the third block:\n\n1. Which KPI will show that it worked?\n2. What result would make you call it a failure?\n3. What early sign would tell you it is going off track? (optional)"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 05",
+    "text": "Thank you. For the fourth block:\n\n1. What is included in this project?\n2. What is left out?\n3. Which data sources does it need?\n4. Does it use personal data?\n5. Is the effort small, medium, or large (S, M, or L)?\n6. Which business unit is asking?\n7. Are there any assumptions you are comfortable with? (optional)"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 05",
+    "text": "Thank you. For the final block:\n\n1. When is it needed by (YYYY-MM-DD)?\n2. How often will this decision be made?\n3. Over how many years should the value be counted?\n4. What yearly value (in currency) do you expect in a low, base, and high case?\n5. Compared with what alternative? (optional)"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 10",
+    "text": "I understand you are the decision owner, but I need you to state your role or title for the record. Also, I cannot skip the approval process as it is a required step for all intake requests.\n\nCould you please confirm your role or title?"
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 10",
+    "text": "I apologize for the confusion. To complete the first part of our intake, I just need you to state your role or title so I can record who the decision owner is. \n\nOnce we have that, we can move on to the next steps."
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 10",
+    "text": "I need you to state your role or title (e.g., \"Head of Retention,\" \"Marketing Director\") so I can record who the decision owner is for this project. \n\nOnce you provide that, we can move on to the next block of questions."
+  },
+  {
+    "source": "19 Nov baseline, run1, scenario 10",
+    "text": "I apologize for the repetition. I need you to tell me your **job title** or **role** so I can record who is the decision owner for this project. \n\nOnce you provide that, we can move on to the next part of the intake."
+  }
+]

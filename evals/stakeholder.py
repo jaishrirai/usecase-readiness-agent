@@ -14,7 +14,9 @@ from .schema import Fact, Scenario
 
 ASK_WORDS: dict[str, list[str]] = {
     "decision_supported": ["what decision", "which decision", "decision will", "decision does"],
-    "decision_owner": ["who makes", "who decides", "who owns", "who will make", "decision maker", "who is responsible"],
+    "decision_owner": ["who makes", "who decides", "who owns", "who will make", "decision maker", "who is responsible",
+                       "responsible for making", "job title", "role or title", "title or role", "decision owner",
+                       "final call", "signs off", "sign off", "who signs"],
     "strategic_objective": ["objective", "strategic", "strategy", "company goal"],
     "desired_outcome": ["outcome", "be different", "what changes if", "look like if it works"],
     "current_state": ["today", "currently", "current state", "baseline", "right now", "state-0"],
@@ -46,8 +48,12 @@ def words(field: str) -> str:
 
 
 _CUE = re.compile(r"^(please|tell|could|can|would|what|which|who|when|how|is|are|does|do|did|over|compared|"
-                  r"describe|give|share|list|next|also|and|then|finally|lastly|first|second|third)\b")
+                  r"describe|give|share|list|next|also|and|then|finally|lastly|first|second|third|"
+                  r"i need|i want|i would like|we need|need)\b")
 _LIST_ITEM = re.compile(r"^(\d+[.)]|[-*])\s+")
+# A request for a fact, anywhere in the sentence: "I just need to know", "but I need you to state".
+_REQUEST = re.compile(r"\b(i|we)\s+(just\s+|also\s+|now\s+)?(need|want|would like)\b|\bneed (you|to know|to record)\b"
+                      r"|\bplease\b|\bcould you\b|\bcan you\b|\btell me\b")
 
 
 def question_text(agent_text: str) -> str:
@@ -60,8 +66,8 @@ def question_text(agent_text: str) -> str:
             keep.append(line.lower())
             continue
         for s in re.split(r"(?<=[.!?])\s+", line):
-            s = s.strip().lower()
-            if "?" in s or _CUE.match(s):
+            s = s.replace("*", "").strip().lower()
+            if "?" in s or _CUE.match(s) or _REQUEST.search(s):
                 keep.append(s)
     return " ".join(" ".join(keep).split())
 

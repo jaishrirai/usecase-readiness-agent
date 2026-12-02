@@ -27,8 +27,8 @@ from .stakeholder import SimulatedStakeholder
 TURN_ONLY_STOPS = {"final_answer", "max_steps_per_turn", "invalid_tool_input", "model_error"}
 MAX_EXCHANGES = 20  # a hard stop for the harness itself
 
-GEMINI_AGENT = "gemini-3.1-flash-lite"
-GEMINI_MODEL_ID = "gemini-3.1-flash-lite"
+GEMINI_AGENT = "gemini-3.5-flash-lite"
+GEMINI_MODEL_ID = "gemini-3.5-flash-lite"
 GEMINI_PROVIDER = "Gemini API (Google AI Studio, free tier)"
 
 ModelFactory = Callable[[Scenario, SimulatedStakeholder, Settings], object]
