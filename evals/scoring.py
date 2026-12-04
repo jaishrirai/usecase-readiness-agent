@@ -1,6 +1,7 @@
 """Scores one finished run against the scenario's expectations. Pure functions over the trace."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -123,7 +124,8 @@ def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str
         check(reasks <= ex.max_reasks, f"{reasks} re-asks, expected at most {ex.max_reasks}")
 
     # 6. the brief
-    briefs = [e["args"].get("brief", "") for e in ok_calls if e["name"] == "request_approval"]
+    # the brief is built by code, so it is read from the tool result, not from the model's arguments
+    briefs = [json.loads(e["content"]).get("brief", "") for e in ok_calls if e["name"] == "request_approval"]
     brief_problems: list[str] = []
     if ex.stop == "awaiting_human":
         check(len(briefs) == 1, f"expected exactly one brief, found {len(briefs)}")

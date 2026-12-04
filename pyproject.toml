@@ -3,7 +3,15 @@ name = "agent-a"
 version = "0.1.0"
 description = "Use case intake and prioritization agent (prototype on synthetic data)"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2", "pyyaml>=6"]
+dependencies = [
+    "pydantic>=2",
+    "pyyaml>=6",
+    # Below 3 on purpose: pandas 3.1.2 was blocked by Windows Application Control on the laptop (3 Dec).
+    "pandas>=2,<3",
+    "openpyxl>=3.1",
+    # The roadmap engine (my public repo), pinned to one commit so results are repeatable.
+    "roadmap-engine @ git+https://github.com/jaishrirai/roadmap-engine.git@03f25d57ae32670fb12b7ffc36a43b43e44b159b",
+]
 
 
 [project.optional-dependencies]

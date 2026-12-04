@@ -1,6 +1,7 @@
 """Settings: wording and values that can change without touching the code."""
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -19,11 +20,20 @@ class Settings(BaseModel):
     grounding_min_overlap: float = Field(ge=0, le=1)  # S7: share of content words that must match the stakeholder
     business_units: dict[str, str] = Field(min_length=1)
     effort_days: dict[Literal["S", "M", "L"], int]
+    effort_days_source: str = ""  # how the effort days were derived (a sentence for the README)
+    intake_date: date = date(2027, 2, 1)  # the synthetic "today" used when asking the pod for a slot
+    default_new_source_cost: float = Field(default=40000.0, gt=0)  # cost of a data source not in the catalog
+    tool_text_max_chars: int = Field(default=500, ge=50)  # S10: cap on free text coming back from a tool
     limits: dict[str, float] = Field(default_factory=dict)
     # USD per million tokens for the model adapter. Zero on the free tier.
     model_prices_usd_per_million: dict[Literal["input", "output"], float] = Field(
         default_factory=lambda: {"input": 0.0, "output": 0.0})
     questions: dict[int, list[str]]
+
+    @property
+    def pods(self) -> list[str]:
+        """The delivery pods, from the business unit map. Pod names are never decided by the model."""
+        return sorted(set(self.business_units.values()))
 
     def make_limits(self) -> Limits:
         ints = {"max_steps_per_turn", "max_steps_total", "max_turns", "max_total_tokens",

@@ -12,6 +12,7 @@ from typing import Annotated, Any, Literal, get_args
 from pydantic import (AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter,
                       ValidationError, create_model, model_validator)
 
+from .typed_check import typed_problem
 from .settings import Settings
 
 NON_ANSWERS = {
@@ -115,7 +116,7 @@ FIELDS: list[FieldSpec] = [
     FieldSpec("business_unit", 4, Text, "The business unit asking"),
     FieldSpec("needed_by", 5, date, "Date it is needed by, as YYYY-MM-DD"),
     FieldSpec("decision_frequency", 5, Frequency, "How often the decision is made"),
-    FieldSpec("value_horizon_years", 5, Annotated[int, Field(ge=1, le=10)], "Years of value to count"),
+    FieldSpec("value_horizon_years", 5, Annotated[int, Field(ge=1, le=3)], "Years of value to count, 1 to 3"),
     FieldSpec("comparison", 5, Text, "The alternative it is compared with", required=False),
     FieldSpec("value_assumptions", 5, ValueAssumptions,
               "Stakeholder's estimated value per year: low, base and high. Numbers only"),
@@ -156,7 +157,11 @@ def _build_record_model():
         npv_low=(float | None, None),
         npv_base=(float | None, None),
         npv_high=(float | None, None),
+        cost=(float | None, None),
+        new_data_sources=(list[str], Field(default_factory=list)),
+        wait_days=(int | None, None),
         rank_position=(int | None, None),
+        rank_total=(int | None, None),
         displaces=(str | None, None),
         similar_past_decisions=(list[dict[str, Any]], Field(default_factory=list)),
         # set by the human gate
@@ -205,12 +210,15 @@ class IntakeState:
     missing_at_stop: list[str] = field(default_factory=list)
     last_missing: int = 0          # how many required fields the current block lacked at the last turn end
     stakeholder_words: set[str] = field(default_factory=set)  # content words of every stakeholder message (S7)
+    stakeholder_text: str = ""      # every stakeholder message, joined. Typed answers are checked against it
+    brief: str | None = None       # the brief built by code, once it exists
     grounding_rejections: int = 0  # how many text answers the grounding check refused
 
     # ---- the stakeholder's words -------------------------------------------------------
     def add_stakeholder_message(self, text: str) -> None:
         """Called with every stakeholder message before the model runs. These are the only source of text answers."""
         self.stakeholder_words |= content_words(text)
+        self.stakeholder_text += " " + text
 
     def _grounding_problem(self, value: Any) -> str | None:
         """None if every text in the value is grounded enough, otherwise the reason it was refused."""
@@ -250,10 +258,21 @@ class IntakeState:
                     self.grounding_rejections += 1
                     rejected[name] = problem
                     continue
+            problem = (typed_problem(name, clean, self.stakeholder_text)
+                       if name not in GROUNDED_FIELDS and name != "business_unit" else None)
+            if problem:   # a typed answer the stakeholder did not give (checked against their own words)
+                self.grounding_rejections += 1
+                rejected[name] = problem
+                continue
             if name == "business_unit":
                 unit = self.settings.match_business_unit(clean)
                 if unit is None:
                     rejected[name] = f"unknown business unit; choose one of {list(self.settings.business_units)}"
+                    continue
+                problem = typed_problem(name, unit, self.stakeholder_text)
+                if problem:
+                    self.grounding_rejections += 1
+                    rejected[name] = problem
                     continue
                 clean = unit
                 self.record.pod = self.settings.business_units[unit]

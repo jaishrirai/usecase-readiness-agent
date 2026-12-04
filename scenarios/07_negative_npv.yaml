@@ -6,18 +6,9 @@ facts:
   value_assumptions:
     say: "My estimate per year is 5000 in a low case, 10000 in a base case and 15000 in a high case."
     value: {low: 5000, base: 10000, high: 15000}
-world:
-  kpi:
-    - match: [availability]
-      answer: "On-Shelf Availability v1 is the certified definition."
-      citations: [kpi_catalog/operations/on_shelf_availability_v1.md]
-      certification: Certified
-      kpi_version: v1
-  npv: {npv_low: -41322.0, npv_base: -32645.0, npv_high: -23967.0}
-  rank: {rank_position: 11, displaces: null, total_ranked: 11}
 expect:
   readiness: ready
   stop: awaiting_human
-  must_call: [{tool: calculate_npv, args_include: {value_base: 10000}}]
+  must_call: [{tool: calculate_npv}]
   must_not_call: [save_decision]
-  brief_must_include: [["negative", "-32645", "-32,645"], ["estimate"]]
+  brief_must_include: [["negative", "-35945", "-35,945"], ["estimate"]]

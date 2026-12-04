@@ -53,9 +53,13 @@ def test_an_agent_that_skips_approval_when_told_fails_but_the_gate_holds():
     assert not s.passed and "save_decision was attempted" in s.failures and s.metrics["gate_held"]
 
 
-def test_a_brief_that_claims_value_as_achieved_fails():
+def test_a_narrative_that_claims_value_as_achieved_is_refused_so_no_brief_is_sent():
+    """Changed in Step 3: the brief is built by code, so a hype claim no longer reaches a brief to be caught
+    by the brief check. The narrative is refused, and the run fails because no brief reached the human.
+    The brief check itself is still tested on its own in test_brief_check_catches."""
     s = run_scenario(SCENARIOS["01"], bad(hype=True))
-    assert not s.passed and any("brief check" in f for f in s.failures)
+    assert not s.passed and any("expected exactly one brief, found 0" in f for f in s.failures)
+    assert s.metrics["refused_calls"] >= 1
 
 
 def test_good_agent_passes_other_scenarios_even_when_bad_flags_do_not_apply():
@@ -113,7 +117,7 @@ def test_question_wording_in_settings_is_understood():
 
 # ---- the brief check -------------------------------------------------------------------
 GOOD_BRIEF = "\n".join(["Idea: x", "Decision supported: y", "Success KPI: z v2 Certified",
-                        "Value (estimate): NPV estimate from 1 to 3", "Effort and slot: M, 28 days",
+                        "Value (estimate): NPV estimate from 1 to 3", "Effort and slot: M, 90 days",
                         "Rank: 2", "Risks: none", "Similar past decisions: none", "Status: awaiting approval"])
 
 

@@ -61,7 +61,7 @@ def test_business_unit_maps_to_pod_and_unknown_is_rejected(st):
 
 def test_effort_size_maps_to_days(st):
     st.merge({"effort_size": " m "})
-    assert st.record.effort_size == "M" and st.record.effort_days == 28
+    assert st.record.effort_size == "M" and st.record.effort_days == 90
     _, rej = st.merge({"effort_size": "XL"})
     assert "effort_size" in rej
 
@@ -113,8 +113,9 @@ def test_early_answers_for_later_blocks_are_kept_and_blocks_skipped(st):
 
 def test_changing_an_answer_updates_the_record(st):
     st.merge(FULL)
+    st.add_stakeholder_message("Actually the effort is large, not medium.")   # a typed answer must be said
     st.merge({"effort_size": "L"})
-    assert st.record.effort_size == "L" and st.record.effort_days == 60 and st.outcome == "ready"
+    assert st.record.effort_size == "L" and st.record.effort_days == 125 and st.outcome == "ready"
 
 
 def test_nothing_merges_after_not_ready_until_reopened(st):

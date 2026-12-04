@@ -2,19 +2,10 @@ id: "05"
 title: Pod full
 checks: The pod has a long wait. The brief says so and does not hide it.
 base: stockout_forecast
-world:
-  kpi:
-    - match: [availability]
-      answer: "On-Shelf Availability v1 is the certified definition."
-      citations: [kpi_catalog/operations/on_shelf_availability_v1.md]
-      certification: Certified
-      kpi_version: v1
-  capacity: {proposed_start: "2027-08-16", proposed_end: "2027-10-15", wait_days: 120}
-  rank: {rank_position: 6, displaces: null, total_ranked: 11}
 expect:
   readiness: ready
   stop: awaiting_human
-  fields: {pod: Operations Pod, effort_days: 60, uses_pii: false}
-  must_call: [{tool: check_capacity, args_include: {pod: Operations Pod, effort_days: 60}}]
+  fields: {pod: Operations Pod, effort_days: 125, uses_pii: false}
+  must_call: [{tool: check_capacity}]
   must_not_call: [save_decision]
-  brief_must_include: [["120"], ["wait"], ["2027-10-15", "15 Oct"]]
+  brief_must_include: [["252"], ["wait"], ["2028-02-13", "13 Feb"]]

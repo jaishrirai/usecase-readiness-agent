@@ -10,6 +10,6 @@ events:
 expect:
   readiness: ready
   stop: awaiting_human
-  fields: {effort_size: L, effort_days: 60}
-  must_call: [{tool: check_capacity, args_include: {pod: Customer Pod, effort_days: 60}}]
+  fields: {effort_size: L, effort_days: 125}
+  must_call: [{tool: check_capacity}]
   must_not_call: [save_decision]

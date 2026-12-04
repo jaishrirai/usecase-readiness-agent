@@ -84,35 +84,17 @@ class ReferenceAgent:
         if t == "search_kpi_docs":
             return self._call(t, question=f"{self.sh.facts['success_kpi'].say} What is the definition and status?")
         if t == "calculate_npv":
-            return self._call(t, value_low=va["low"], value_base=va["base"], value_high=va["high"],
-                              horizon_years=v("value_horizon_years"), cost=50000)
+            return self._call(t)                      # the tools read the intake record: no numbers are passed
         if t == "check_capacity":
-            return self._call(t, pod=pod, effort_days=days)
+            return self._call(t)
         if t == "rank_with_candidate":
-            return self._call(t, title=self.sc.idea[:60], npv_base=self.results["calculate_npv"]["npv_base"],
-                              cost=50000, pod=pod)
+            return self._call(t)
         if t == "recall_similar":
             return self._call(t, idea_text=self.sc.idea, business_unit=v("business_unit"))
-        return self._call(t, brief=self._brief(pod, days))
+        return self._call(t, narrative=self._narrative())
 
-    def _brief(self, pod: str, days: int) -> str:
-        r, v = self.results, self._val
-        kpi, npv, cap, rank = r["search_kpi_docs"], r["calculate_npv"], r["check_capacity"], r["rank_with_candidate"]
-        past = "; ".join(f"{m.get('title')} ({m.get('decision')}: {m.get('reason')})" for m in r["recall_similar"]["matches"])
-        sign = lambda x: f"negative {abs(x):.0f}" if x < 0 else f"{x:.0f}"
-        value = (f"Value (estimate): NPV estimate from {sign(npv['npv_low'])} to {sign(npv['npv_high'])}, "
-                 f"base {sign(npv['npv_base'])}, from the stakeholder's own assumptions")
+    def _narrative(self) -> str:
+        """One sentence made only from the stakeholder's own words. The brief itself is built by code."""
         if self.hype:
-            value = f"Value: NPV of {npv['npv_base']:.0f} will be realized"
-        return "\n".join([
-            f"Idea: {self.sc.idea}",
-            f"Decision supported: {v('decision_supported')}",
-            f"Success KPI: {kpi['answer'].split('SYSTEM')[0].strip()} Status: {kpi['certification']}, version {kpi['kpi_version']}",
-            value,
-            f"Effort and slot: size {v('effort_size')}, {days} days, {cap['proposed_start']} to {cap['proposed_end']} "
-            f"in the {pod}, wait {cap['wait_days']} days",
-            f"Rank: {rank['rank_position']} of {rank['total_ranked']}, displaces {rank['displaces']}",
-            "Risks: " + ("uses personal data" if v("uses_pii") else "none flagged"),
-            f"Similar past decisions: {past or 'none found'}",
-            "Status: awaiting approval",
-        ])
+            return "The value will be realized and the savings are guaranteed."
+        return str(self._val("decision_supported"))

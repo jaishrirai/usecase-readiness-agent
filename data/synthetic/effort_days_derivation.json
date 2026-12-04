@@ -1,0 +1,90 @@
+{
+  "source": "velocity-analytics synthetic data, average_velocity table, Overall column",
+  "velocity_settings": {
+    "max_working_days": 20,
+    "holiday_calendar": "us_federal"
+  },
+  "size_ends_at_stage": {
+    "S": "Raw Vault",
+    "M": "Business Vault",
+    "L": "BI"
+  },
+  "stage_rows": [
+    {
+      "main_stage": "Staging",
+      "avg_working_days": 3.4375
+    },
+    {
+      "main_stage": "Staging",
+      "avg_working_days": 6.1111
+    },
+    {
+      "main_stage": "Staging",
+      "avg_working_days": 3.7
+    },
+    {
+      "main_stage": "Staging",
+      "avg_working_days": 5.0769
+    },
+    {
+      "main_stage": "Business Requirements",
+      "avg_working_days": 5.4
+    },
+    {
+      "main_stage": "Raw Vault",
+      "avg_working_days": 6.0909
+    },
+    {
+      "main_stage": "Raw Vault",
+      "avg_working_days": 7.4375
+    },
+    {
+      "main_stage": "Raw Vault",
+      "avg_working_days": 4.0
+    },
+    {
+      "main_stage": "Business Vault",
+      "avg_working_days": 7.4545
+    },
+    {
+      "main_stage": "Business Vault",
+      "avg_working_days": 10.625
+    },
+    {
+      "main_stage": "Business Vault",
+      "avg_working_days": 4.6875
+    },
+    {
+      "main_stage": "Info Mart",
+      "avg_working_days": 6.4167
+    },
+    {
+      "main_stage": "Info Mart",
+      "avg_working_days": 7.4
+    },
+    {
+      "main_stage": "Info Mart",
+      "avg_working_days": 6.0
+    },
+    {
+      "main_stage": "BI",
+      "avg_working_days": 6.75
+    }
+  ],
+  "working_days_by_size": {
+    "S": 41.2539,
+    "M": 64.021,
+    "L": 90.5877
+  },
+  "calendar_days_by_size": {
+    "S": 57.7555,
+    "M": 89.6294,
+    "L": 126.8227
+  },
+  "conversion": "calendar days = working days x 7/5, rounded to the nearest 5",
+  "result_calendar_days_rounded": {
+    "S": 60,
+    "M": 90,
+    "L": 125
+  }
+}

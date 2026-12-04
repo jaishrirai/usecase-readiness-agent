@@ -16,11 +16,26 @@ business_units:
   Operations: Operations Pod
   Digital: Digital Pod
 
-# Placeholder day values. To be seeded once from velocity-analytics results in Step 3.
+# Calendar days for each effort size. Derived once from the velocity-analytics results
+# (see data/synthetic/effort_days_derivation.json). S, M and L mean how far down the delivery
+# chain the work goes. Approved 3 Dec 2026.
 effort_days:
-  S: 10
-  M: 28
-  L: 60
+  S: 60
+  M: 90
+  L: 125
+effort_days_source: >-
+  Derived from velocity-analytics (synthetic ticket history): S is the average working days of the
+  stages up to Raw Vault, M adds Business Vault, L is the whole chain up to BI. Working days times
+  7/5 gives calendar days, rounded to the nearest 5.
+
+# The synthetic "today" for slot requests, so every run asks for the same date.
+intake_date: 2027-02-01
+
+# Cost given to a data source that is not in the catalog. A flagged assumption, not a quote.
+default_new_source_cost: 40000
+
+# S10: the most characters of free text accepted back from a tool (a KPI document answer).
+tool_text_max_chars: 500
 
 # Provider prices in USD per million tokens. The free tier has none, so zero is used
 # and the token cap (S14) does the limiting. Set real prices before any paid run.
@@ -29,7 +44,7 @@ model_prices_usd_per_million:
   output: 0.0
 
 limits:
-  max_steps_per_turn: 8
+  max_steps_per_turn: 12
   max_steps_total: 40
   max_cost_usd: 0.30
   max_turns: 12

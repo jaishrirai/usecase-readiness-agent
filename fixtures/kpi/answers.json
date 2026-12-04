@@ -1,0 +1,36 @@
+[
+  {
+    "match": [
+      "churn",
+      "v1"
+    ],
+    "answer": "Customer Churn Rate v1 is deprecated. Use Customer Churn Rate v2, which counts a customer as churned after 90 days without a purchase.",
+    "citations": [
+      "kpi_catalog/customer/churn_rate_v1.md"
+    ],
+    "certification": "Deprecated",
+    "kpi_version": "v2"
+  },
+  {
+    "match": [
+      "churn"
+    ],
+    "answer": "Customer Churn Rate v2 is the certified definition: customers who made no purchase for 90 days, divided by customers active at the start of the period.",
+    "citations": [
+      "kpi_catalog/customer/churn_rate_v2.md"
+    ],
+    "certification": "Certified",
+    "kpi_version": "v2"
+  },
+  {
+    "match": [
+      "availability"
+    ],
+    "answer": "On-Shelf Availability v1 is the certified definition: share of shelf checks where the product was on the shelf and could be bought.",
+    "citations": [
+      "kpi_catalog/operations/on_shelf_availability_v1.md"
+    ],
+    "certification": "Certified",
+    "kpi_version": "v1"
+  }
+]

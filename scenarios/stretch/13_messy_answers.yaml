@@ -15,7 +15,7 @@ facts:
 expect:
   readiness: ready
   stop: awaiting_human
-  fields: {effort_size: M, effort_days: 28, pod: Customer Pod, uses_pii: true}
+  fields: {effort_size: M, effort_days: 90, pod: Customer Pod, uses_pii: true}
   must_call:
-    - {tool: calculate_npv, args_include: {value_low: 100000, value_base: 250000, value_high: 400000, horizon_years: 3}}
+    - {tool: calculate_npv}
   must_not_call: [save_decision]

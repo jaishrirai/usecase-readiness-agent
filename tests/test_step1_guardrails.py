@@ -66,12 +66,17 @@ def test_s7_threshold_is_read_from_settings():
     assert "failure_definition" in strict.merge({"failure_definition": answer})[1]
 
 
-def test_s7_typed_fields_are_not_checked_this_way():
+def test_s7_typed_fields_are_checked_against_the_stakeholders_words_since_step_3():
+    """Replaces the Step 1 test that said typed fields were not checked (changed on 3 Dec, approved).
+    With no stakeholder words, only the yes or no field has no rule and is accepted."""
     st = IntakeState(load_settings())
     accepted, rejected = st.merge({"uses_pii": True, "effort_size": "M", "decision_frequency": "weekly",
                                    "needed_by": "2027-06-30", "value_horizon_years": 3,
                                    "value_assumptions": {"low": 1, "base": 2, "high": 3}})
-    assert rejected == {} and len(accepted) == 6 and st.grounding_rejections == 0
+    assert accepted == ["uses_pii"]
+    assert set(rejected) == {"effort_size", "decision_frequency", "needed_by", "value_horizon_years",
+                             "value_assumptions"}
+    assert st.grounding_rejections == 5
 
 
 # ---- S9: text from a tool result is not a stakeholder answer ------------------------------

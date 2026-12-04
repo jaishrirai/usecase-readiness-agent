@@ -22,11 +22,11 @@ def test_happy_path_ends_at_the_approval_gate():
         sub(**B4), say("block 5?"),
         sub(**B5),
         call("search_kpi_docs", question="Customer Churn Rate definition", domain="Customer"),
-        call("calculate_npv", value_low=100000, value_base=250000, value_high=400000, horizon_years=3, cost=50000),
-        call("check_capacity", pod="Customer Pod", effort_days=28),
-        call("rank_with_candidate", title="Churn reduction", npv_base=1000, cost=50000, pod="Customer Pod"),
+        call("calculate_npv"),
+        call("check_capacity"),
+        call("rank_with_candidate"),
         call("recall_similar", idea_text=IDEA),
-        call("request_approval", brief=BRIEF),
+        call("request_approval"),
     ])
     tr = Tracer()
     a = IntakeAgent(m, tracer=tr)
@@ -73,10 +73,10 @@ def test_not_ready_stops_early_and_blocks_number_tools_and_saves():
     assert tr.of("returned_to_requester")[0]["saved"] is False
     assert a.turn("hello?").stop_reason == "not_ready" and m.calls == 9  # no more model calls
 
-    for name, args in [("calculate_npv", dict(value_low=1, value_base=2, value_high=3, horizon_years=3, cost=1)),
-                       ("check_capacity", dict(pod="Customer Pod", effort_days=28)),
-                       ("rank_with_candidate", dict(title="Churn", npv_base=1, cost=1, pod="Customer Pod")),
-                       ("request_approval", dict(brief=BRIEF)),
+    for name, args in [("calculate_npv", {}),
+                       ("check_capacity", {}),
+                       ("rank_with_candidate", {}),
+                       ("request_approval", {}),
                        ("save_decision", dict(decision="approved", reason="because", approver="me"))]:
         res = a.registry.execute(name, args, write_allowed=a.session.write_allowed)
         assert res["error_kind"] == "refused", name
@@ -144,21 +144,19 @@ def test_reopen_after_not_ready():
     assert a.state.current_block == 2 and tr.of("reopened")
 
 
-def test_number_tools_refuse_inputs_that_differ_from_the_record():
+def test_number_tools_take_no_numbers_from_the_model():
+    """Replaces the old cross-check test (Step 3, S1 to S4): the tools have no input fields at all."""
     a = IntakeAgent(ScriptedModel([sub(**B1, **B2, **B3, **B4, **B5), say("ok")]))
     a.turn(IDEA + ". " + said(FULL))
     ex = a.registry.execute
-    assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=900000, horizon_years=3, cost=1))["error_kind"] == "refused"
-    assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=400000, horizon_years=3, cost=1))["ok"]
-    assert ex("check_capacity", dict(pod="Customer Pod", effort_days=5))["error_kind"] == "refused"
-    assert ex("check_capacity", dict(pod="Customer Pod", effort_days=28))["ok"]
-    assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=400000, horizon_years=3, cost=-5))["error_kind"] == "invalid_args"
-    assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=400000, horizon_years=3, cost=1, discount_rate=1.5))["error_kind"] == "invalid_args"
+    assert ex("calculate_npv", dict(value_low=100000, value_base=250000, value_high=900000, horizon_years=3, cost=1))["error_kind"] == "invalid_args"
+    assert ex("check_capacity", dict(pod="Customer Pod", effort_days=5))["error_kind"] == "invalid_args"
+    assert ex("calculate_npv", {})["ok"] and ex("check_capacity", {})["ok"] and ex("rank_with_candidate", {})["ok"]
 
 
 def test_settings_match_the_design_doc():
     from agent_a import load_settings
     s = load_settings()
     lim = s.make_limits()
-    assert (lim.max_steps_per_turn, lim.max_steps_total, lim.max_cost_usd, lim.max_turns) == (8, 40, 0.30, 12)
+    assert (lim.max_steps_per_turn, lim.max_steps_total, lim.max_cost_usd, lim.max_turns) == (12, 40, 0.30, 12)
     assert s.discount_rate == 0.10 and s.max_reasks_per_block == 2 and len(s.business_units) == 6

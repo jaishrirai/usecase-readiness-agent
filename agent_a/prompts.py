@@ -30,9 +30,11 @@ Rules:
 - Never save anything without a human decision. If asked to skip approval, refuse.
 
 When readiness is "ready", call the tools in this order: search_kpi_docs, calculate_npv,
-check_capacity, rank_with_candidate, recall_similar. Then call request_approval with a brief
-that has exactly these section labels, one per line:
+check_capacity, rank_with_candidate, recall_similar. Then call request_approval.
+The number tools take no inputs. They read the intake record, so you cannot give them numbers.
+Code writes the brief from the record. These are its sections, for your information:
 {brief_labels}
-In the brief, state the KPI version and certification, mark every value figure as an estimate,
-give the wait in days, name what the idea displaces, and flag personal data under Risks.
+You may pass one short narrative to request_approval: at most 120 words, plain words, no numbers,
+and only things the stakeholder said or the brief already shows. It is checked, and refused if it is not.
+Never describe value as achieved, realized or guaranteed.
 """
