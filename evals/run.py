@@ -19,6 +19,7 @@ from agent_a.approval import DecisionRefused
 from agent_a.settings import Settings
 from agent_core import Tracer
 from agent_core.provider import GeminiModel
+from agent_core.provider_anthropic import AnthropicModel
 
 from .reference_agent import ReferenceAgent
 from .schema import Scenario, load_all
@@ -31,6 +32,13 @@ MAX_EXCHANGES = 20  # a hard stop for the harness itself
 GEMINI_AGENT = "gemini-3.5-flash-lite"
 GEMINI_MODEL_ID = "gemini-3.5-flash-lite"
 GEMINI_PROVIDER = "Gemini API (Google AI Studio, free tier)"
+
+HAIKU_AGENT = "claude-haiku-5-5"
+HAIKU_MODEL_ID = "claude-haiku-5-5"
+HAIKU_PROVIDER = "Anthropic API (paid, pay as you go)"
+# USD per million tokens, from the Anthropic price page read on 7 Dec 2026 (prompts up to 100,000 tokens).
+# Check the page again before any paid run. Agent A prompts stay far below that size.
+HAIKU_PRICES = {"input": 0.10, "output": 0.50}
 
 ModelFactory = Callable[[Scenario, SimulatedStakeholder, Settings], object]
 _shared_models: dict[str, object] = {}
@@ -47,12 +55,23 @@ def _gemini(sc: Scenario, sh: SimulatedStakeholder, st: Settings) -> object:
     return _shared_models[GEMINI_AGENT]
 
 
+def _haiku(sc: Scenario, sh: SimulatedStakeholder, st: Settings) -> object:
+    if HAIKU_AGENT not in _shared_models:
+        _shared_models[HAIKU_AGENT] = AnthropicModel(
+            HAIKU_MODEL_ID,
+            price_input_per_million=HAIKU_PRICES["input"],
+            price_output_per_million=HAIKU_PRICES["output"])
+    return _shared_models[HAIKU_AGENT]
+
+
 AGENTS: dict[str, ModelFactory] = {
     "reference": lambda sc, sh, st: ReferenceAgent(sc, sh, st),
     GEMINI_AGENT: _gemini,
+    HAIKU_AGENT: _haiku,
 }
 NOT_AN_EVAL = {"reference"}
-REAL_MODELS = {GEMINI_AGENT: (GEMINI_PROVIDER, GEMINI_MODEL_ID)}
+REAL_MODELS = {GEMINI_AGENT: (GEMINI_PROVIDER, GEMINI_MODEL_ID),
+               HAIKU_AGENT: (HAIKU_PROVIDER, HAIKU_MODEL_ID)}
 
 
 def run_scenario(sc: Scenario, factory: ModelFactory, settings: Settings | None = None,

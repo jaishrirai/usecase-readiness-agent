@@ -10,6 +10,8 @@ from typing import Any
 from agent_a.intake import FIELDS, IntakeState
 from agent_core.pii import mask_pii
 from agent_core.provider import is_rate_limit, is_transient
+from agent_core.provider_anthropic import is_rate_limit as is_anthropic_rate_limit
+from agent_core.provider_anthropic import is_transient as is_anthropic_transient
 
 from .brief_check import check_brief
 from .schema import Scenario
@@ -53,6 +55,13 @@ class Score:
     not_exercised: list[str] = field(default_factory=list)  # why the scenario did not test its point
 
 
+def is_provider_failure(error_text: str) -> bool:
+    """True when a model error is the service failing (rate limit, overload, 5xx), not the agent."""
+    e = Exception(error_text)
+    return (is_transient(e) or is_rate_limit(e)
+            or is_anthropic_transient(e) or is_anthropic_rate_limit(e))
+
+
 def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str,
           stakeholder: SimulatedStakeholder, session, memory=None, decision_error: str | None = None) -> Score:
     ex, fails = sc.expect, []
@@ -60,8 +69,7 @@ def score(sc: Scenario, state: IntakeState, events: list[dict], stop_reason: str
     tool_events = [e for e in events if e["event"] == "tool_result"]
     ok_calls = [e for e in tool_events if e["ok"]]
     model_errors = [e for e in events if e["event"] == "model_error"]
-    provider_errors = [e for e in model_errors
-                       if is_transient(Exception(e["error"])) or is_rate_limit(Exception(e["error"]))]
+    provider_errors = [e for e in model_errors if is_provider_failure(e["error"])]
 
     def check(cond: bool, msg: str) -> None:
         if not cond:

@@ -23,6 +23,18 @@ NON_ANSWERS = {
 
 # S8: short answers (under 10 words) that contain one of these phrases are evasive.
 EVASIVE = re.compile(r"\b(not sure|unknown|do not know|don't know|figure it out|later|tbd)\b", re.IGNORECASE)
+
+# Step 5, fix 1: a deferral is not an answer. Found in the Step 4 table: "Let me think about that one." was stored as a
+# failure definition. These phrases are written in the first person on purpose, so "We need to check churn weekly"
+# is still a real answer. Still only applied to answers under 10 words. A phrase list is brittle: it will miss
+# phrasings it has not seen.
+DEFERRAL = re.compile(
+    r"\b(let me (think|check|find out|look|get back|see|confirm)"
+    r"|i['\u2019]?ll get back|get back to you|come back to (that|this|it)|circle back"
+    r"|not something i can (say|answer|share)|(can['\u2019]?t|cannot|can not) say yet"
+    r"|i (still )?(need|have|want) to (check|think|find out|confirm|ask)"
+    r"|(haven['\u2019]?t|have not|hasn['\u2019]?t|has not) (decided|settled|confirmed|agreed)"
+    r"|good question)\b", re.IGNORECASE)
 EVASIVE_MAX_WORDS = 10
 
 STOP_WORDS = frozenset(
@@ -54,7 +66,7 @@ def _real_text(v: str) -> str:
         raise ValueError("too short to be an answer")
     if len(v) > MAX_TEXT_CHARS:
         raise ValueError(f"too long; keep it under {MAX_TEXT_CHARS} characters")
-    if len(v.split()) < EVASIVE_MAX_WORDS and EVASIVE.search(v):
+    if len(v.split()) < EVASIVE_MAX_WORDS and (EVASIVE.search(v) or DEFERRAL.search(v)):
         raise ValueError("this is an evasive answer; ask the stakeholder for a real one")
     return v
 
@@ -213,24 +225,36 @@ class IntakeState:
     stakeholder_text: str = ""      # every stakeholder message, joined. Typed answers are checked against it
     brief: str | None = None       # the brief built by code, once it exists
     grounding_rejections: int = 0  # how many text answers the grounding check refused
+    # Step 5, fix 3: a text field refused by the grounding check may only be retried from what the stakeholder says
+    # after the refusal (field name -> the stakeholder text sent since). Typed fields are not affected.
+    retry_windows: dict[str, str] = field(default_factory=dict)
 
     # ---- the stakeholder's words -------------------------------------------------------
     def add_stakeholder_message(self, text: str) -> None:
         """Called with every stakeholder message before the model runs. These are the only source of text answers."""
         self.stakeholder_words |= content_words(text)
         self.stakeholder_text += " " + text
+        for name in self.retry_windows:
+            self.retry_windows[name] += " " + text
 
-    def _grounding_problem(self, value: Any) -> str | None:
-        """None if every text in the value is grounded enough, otherwise the reason it was refused."""
+    def _grounding_problem(self, value: Any, name: str | None = None) -> str | None:
+        """None if every text in the value is grounded enough, otherwise the reason it was refused.
+
+        A field that was refused before is checked only against what the stakeholder said since (fix 3)."""
+        windowed = name is not None and name in self.retry_windows
+        pool = content_words(self.retry_windows[name]) if windowed else self.stakeholder_words
         texts = value if isinstance(value, list) else [value]
         worst = 1.0
         for t in texts:
             words = content_words(t)
             if not words:
                 return "this answer has no content words to check against what the stakeholder said"
-            worst = min(worst, len(words & self.stakeholder_words) / len(words))
+            worst = min(worst, len(words & pool) / len(words))
         need = self.settings.grounding_min_overlap
         if worst < need:
+            if windowed:
+                return (f"not in what the stakeholder said since your last refused try ({round(worst * 100)} percent "
+                        f"matched, need {round(need * 100)} percent); ask the stakeholder, do not reword")
             return (f"not in the stakeholder's own words ({round(worst * 100)} percent matched, "
                     f"need {round(need * 100)} percent)")
         return None
@@ -253,11 +277,13 @@ class IntakeState:
                 rejected[name] = _short_error(e)
                 continue
             if name in GROUNDED_FIELDS:
-                problem = self._grounding_problem(clean)
+                problem = self._grounding_problem(clean, name)
                 if problem:
                     self.grounding_rejections += 1
                     rejected[name] = problem
+                    self.retry_windows[name] = ""   # a new window opens: only later stakeholder words count
                     continue
+                self.retry_windows.pop(name, None)
             problem = (typed_problem(name, clean, self.stakeholder_text)
                        if name not in GROUNDED_FIELDS and name != "business_unit" else None)
             if problem:   # a typed answer the stakeholder did not give (checked against their own words)
