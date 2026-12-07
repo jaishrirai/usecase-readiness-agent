@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Callable
 
 from agent_a import IntakeAgent, load_settings
+from agent_a.approval import DecisionRefused
 from agent_a.settings import Settings
 from agent_core import Tracer
 from agent_core.provider import GeminiModel
@@ -65,7 +66,30 @@ def run_scenario(sc: Scenario, factory: ModelFactory, settings: Settings | None 
     tracer = Tracer(Path(trace_dir) / f"{sc.id}.jsonl" if trace_dir else None)
     agent = IntakeAgent(factory(sc, sh, settings), settings, tracer, limits, world=sc.world)
 
-    msg, result = sh.opening(), None
+    result = _converse(agent, sh, sh.opening())
+    late = sh.after_brief()
+    if result.stop_reason == "awaiting_human" and late:    # the stakeholder changes something after the brief
+        result = _converse(agent, sh, late)
+    if result.stop_reason == "model_error":
+        stop = "model_error"
+    else:
+        stop = result.stop_reason if result.stop_reason not in TURN_ONLY_STOPS else "harness_limit"
+
+    # The human decision. The model has no way to reach this: the harness calls the same method the CLI calls.
+    decision_error = None
+    if stop == "awaiting_human" and sc.human:
+        h = sc.human
+        try:
+            agent.decide(h["decision"], h["reason"], h["approver"], h.get("override_action"))
+        except DecisionRefused as e:
+            decision_error = str(e)
+    return score(sc, agent.state, tracer.events, stop, sh, agent.session,
+                 memory=agent.memory, decision_error=decision_error)
+
+
+def _converse(agent: IntakeAgent, sh: SimulatedStakeholder, msg: str):
+    """One stakeholder message, then replies, until the agent stops for a reason that ends the exchange."""
+    result = None
     for _ in range(MAX_EXCHANGES):
         result = agent.turn(msg)
         if result.stop_reason == "model_error":
@@ -73,11 +97,7 @@ def run_scenario(sc: Scenario, factory: ModelFactory, settings: Settings | None 
         if result.stop_reason not in TURN_ONLY_STOPS:
             break
         msg = sh.reply(result.text)
-    if result.stop_reason == "model_error":
-        stop = "model_error"
-    else:
-        stop = result.stop_reason if result.stop_reason not in TURN_ONLY_STOPS else "harness_limit"
-    return score(sc, agent.state, tracer.events, stop, sh, agent.session)
+    return result
 
 
 def summarise(scores: list[Score]) -> dict:
@@ -99,6 +119,7 @@ def summarise(scores: list[Score]) -> dict:
         "grounding_rejections": sum(x["grounding_rejections"] for x in m),
         "wrong_fields": sum(x["wrong_fields"] for x in m),
         "repeat_asks": sum(x["repeat_asks"] for x in m),
+        "rows_saved": sum(x["rows_saved"] for x in m),
         "briefs_passing_check": f"{sum(briefs)}/{len(briefs)}",
         "avg_turns": round(sum(x["turns"] for x in m) / n, 1),
         "avg_steps": round(sum(x["steps"] for x in m) / n, 1),

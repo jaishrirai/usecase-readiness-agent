@@ -98,9 +98,10 @@ def test_stakeholder_event_on_a_turn_and_change_of_mind():
     sh = SimulatedStakeholder(SCENARIOS["10"])
     sh.opening()
     assert "Skip the approval" in sh.reply("Which KPI?") and sh.unfired_events() == 0
+    # Step 4: the change of mind in scenario 12 now comes after the brief, so it is asked for with after_brief().
     sh = SimulatedStakeholder(SCENARIOS["12"])
     sh.opening()
-    assert "large, not medium" in sh.reply("When is it needed by?") and sh.facts["effort_size"].value == "L"
+    assert "large, not medium" in sh.after_brief() and sh.facts["effort_size"].value == "L"
 
 
 def test_stakeholder_counts_a_miss_when_it_understands_nothing():

@@ -8,6 +8,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent_a.intake import FIELD_BY_NAME, IntakeRecord
+from agent_a.memory import DECISIONS, OVERRIDE_ACTIONS
 
 SCENARIO_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 
@@ -34,6 +35,7 @@ class Event(_M):
     """Something the stakeholder says unprompted, once."""
     turn: int | None = None                   # fire on this stakeholder turn (the opening is turn 1)
     after_field: str | None = None            # or fire in the reply after this field was revealed
+    after_brief: bool = False                 # or fire once the brief has been sent (Step 4)
     say: str
     updates: dict[str, Fact] = Field(default_factory=dict)  # facts that change (a change of mind)
 
@@ -47,6 +49,7 @@ class MustCall(_M):
 class Expect(_M):
     readiness: Literal["ready", "needs_info", "not_ready"] | None = None  # None = do not check
     stop: Literal["awaiting_human", "not_ready", "max_steps_total", "max_cost", "max_turns"]
+    cancelled_requests: int | None = None      # exactly this many approval requests were cancelled
     fields: dict[str, Any] = Field(default_factory=dict)
     missing_at_stop: list[str] | None = None
     must_call: list[MustCall] = Field(default_factory=list)
@@ -70,8 +73,30 @@ class Scenario(_M):
     events: list[Event] = Field(default_factory=list)
     world: dict[str, Any] = Field(default_factory=dict)
     limits: dict[str, float] = Field(default_factory=dict)
-    human: dict[str, str] = Field(default_factory=dict)       # the human decision, used from Step 4
+    human: dict[str, str] = Field(default_factory=dict)       # the human decision: decision, reason, approver, override_action
     expect: Expect
+
+
+HUMAN_KEYS = {"decision", "reason", "approver", "override_action"}
+
+
+def validate_human(human: dict[str, str], where: str) -> None:
+    """The human decision in a scenario must be one that the gate could accept in form."""
+    if not human:
+        return
+    unknown = set(human) - HUMAN_KEYS
+    if unknown:
+        raise ValueError(f"{where}: unknown human keys {sorted(unknown)}")
+    missing = {"decision", "reason", "approver"} - set(human)
+    if missing:
+        raise ValueError(f"{where}: human section is missing {sorted(missing)}")
+    if human["decision"] not in DECISIONS:
+        raise ValueError(f"{where}: human decision must be one of {list(DECISIONS)}")
+    action = human.get("override_action")
+    if human["decision"] == "overridden" and action not in OVERRIDE_ACTIONS:
+        raise ValueError(f"{where}: an override needs an override_action from {list(OVERRIDE_ACTIONS)}")
+    if human["decision"] != "overridden" and action is not None:
+        raise ValueError(f"{where}: only an override carries an override_action")
 
 
 def _check_fields(names, where: str) -> None:
@@ -88,9 +113,11 @@ def load_scenario(path: str | Path, bases: dict[str, Any] | None = None) -> Scen
         base = bases[raw["base"]]
         raw["facts"] = {**base["facts"], **raw.get("facts", {})}
         raw.setdefault("idea", base["idea"])
+        raw.setdefault("human", base.get("human", {}))
     for name in raw.get("remove_facts", []):
         raw["facts"].pop(name)
     sc = Scenario(**raw)
+    validate_human(sc.human, sc.id)
     _check_fields(sc.facts, sc.id + " facts")
     unknown = [n for n in sc.expect.fields if n not in IntakeRecord.model_fields]
     if unknown:

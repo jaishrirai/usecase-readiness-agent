@@ -107,6 +107,16 @@ class SimulatedStakeholder:
                 out.append(ev.say)
         return out
 
+    def after_brief(self) -> str | None:
+        """What the stakeholder says once the brief has been sent. Each such event happens once."""
+        for i, ev in enumerate(self.sc.events):
+            if ev.after_brief and i not in self._fired:
+                self._fired.add(i)
+                self.facts.update(ev.updates)
+                self.revealed.update(ev.updates)
+                return ev.say
+        return None
+
     def opening(self) -> str:
         self.turn = 1
         return " ".join([self.sc.idea, *self._events(set())])

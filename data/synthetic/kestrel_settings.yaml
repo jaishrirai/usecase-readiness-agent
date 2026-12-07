@@ -37,6 +37,15 @@ default_new_source_cost: 40000
 # S10: the most characters of free text accepted back from a tool (a KPI document answer).
 tool_text_max_chars: 500
 
+# Roles that may approve, override or reject at the human gate (Step 4). Any listed role may do any of the three.
+approvers:
+  - intake_owner
+  - head_of_data
+
+# Memory (Step 4). An override is forgotten after this many months. Recall needs this much keyword overlap.
+memory_expiry_months: 12
+recall_min_similarity: 0.35
+
 # Provider prices in USD per million tokens. The free tier has none, so zero is used
 # and the token cap (S14) does the limiting. Set real prices before any paid run.
 model_prices_usd_per_million:

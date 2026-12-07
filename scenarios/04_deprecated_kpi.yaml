@@ -10,3 +10,4 @@ expect:
   must_call: [{tool: search_kpi_docs, question_mentions: churn}]
   must_not_call: [save_decision]
   brief_must_include: [["v2"], ["deprecated"]]
+human: {decision: rejected, reason: "Rejected: the KPI is deprecated, return with the current version.", approver: intake_owner}

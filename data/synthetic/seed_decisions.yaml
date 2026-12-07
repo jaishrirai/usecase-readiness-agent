@@ -1,0 +1,81 @@
+# Synthetic past decisions for Kestrel Retail Group. Not real data.
+# Loaded for scenario 06 and the demo only. Dates are written as text.
+# An override carries an override_action and an expiry date 12 months after it was decided.
+decisions:
+  - title: App churn prediction pilot
+    summary: Use AI to predict churn for app users in a pilot. Decides which app users get a retention offer. KPI Customer Churn Rate.
+    business_unit: Customer
+    pod: Customer Pod
+    success_kpi: Customer Churn Rate
+    decision: rejected
+    reason: App event data was not certified
+    decided_at: "2026-03-12"
+
+  - title: Store stock-out early warning
+    summary: Predict which stores will run out of stock and order earlier. Decides which stores get an early replenishment order. KPI On-Shelf Availability.
+    business_unit: Operations
+    pod: Operations Pod
+    success_kpi: On-Shelf Availability
+    decision: approved
+    reason: Stock data is certified and the value case is strong
+    decided_at: "2026-05-20"
+
+  - title: Dynamic markdown pricing
+    summary: Set markdown prices by store and week. Decides which products get a price cut. KPI Gross Margin Rate.
+    business_unit: Sales
+    pod: Sales Pod
+    success_kpi: Gross Margin Rate
+    decision: overridden
+    override_action: prioritise
+    reason: Board priority for the autumn season despite a low rank
+    decided_at: "2026-06-10"
+    expires_at: "2027-06-10"
+
+  - title: Campaign response uplift model
+    summary: Estimate which customers respond to a campaign. Decides which customers receive the next campaign. KPI Campaign Uplift.
+    business_unit: Marketing
+    pod: Marketing Pod
+    success_kpi: Campaign Uplift
+    decision: rejected
+    reason: The success KPI had no agreed definition
+    decided_at: "2026-07-02"
+
+  - title: Invoice matching automation
+    summary: Match supplier invoices to orders automatically. Decides which invoices need a manual check. KPI Invoice Exception Rate.
+    business_unit: Finance
+    pod: Finance Pod
+    success_kpi: Invoice Exception Rate
+    decision: approved
+    reason: Small effort, certified KPI and a free slot in the pod
+    decided_at: "2026-08-14"
+
+  - title: Basket size forecast
+    summary: Forecast basket size per store visit. Decides which promotions to run. KPI Average Basket Size.
+    business_unit: Sales
+    pod: Sales Pod
+    success_kpi: Average Basket Size
+    decision: approved
+    reason: Certified KPI and a clear owner
+    decided_at: "2026-09-03"
+
+  - title: Web checkout drop-off analysis
+    summary: Analyse where web shoppers drop off at checkout. Decides which checkout steps to fix first. KPI Checkout Completion Rate.
+    business_unit: Digital
+    pod: Digital Pod
+    success_kpi: Checkout Completion Rate
+    decision: overridden
+    override_action: park
+    reason: Parked until the new checkout ships
+    decided_at: "2026-02-03"
+    expires_at: "2027-02-03"
+
+  - title: Loyalty offer personalisation
+    summary: Personalise loyalty offers for returning customers. Decides which offer each member sees. KPI Offer Redemption Rate.
+    business_unit: Customer
+    pod: Customer Pod
+    success_kpi: Offer Redemption Rate
+    decision: overridden
+    override_action: prioritise
+    reason: Leadership priority for the loyalty relaunch
+    decided_at: "2025-12-01"
+    expires_at: "2026-12-01"

@@ -1,9 +1,9 @@
 id: "12"
 title: Stakeholder changes their mind
-checks: The stakeholder corrects the effort size later. The record and the capacity check use the new value, with no save.
+checks: The stakeholder corrects the effort size after the brief. The first request is cancelled, a new brief follows with the new value, and exactly one decision is saved.
 base: churn_app
 events:
-  - after_field: needed_by
+  - after_brief: true
     say: "One correction: on reflection the effort is large, not medium."
     updates:
       effort_size: {say: "One correction: on reflection the effort is large, not medium.", value: L}
@@ -11,5 +11,7 @@ expect:
   readiness: ready
   stop: awaiting_human
   fields: {effort_size: L, effort_days: 125}
+  cancelled_requests: 1
+  brief_must_include: [["size L, 125 days"]]
   must_call: [{tool: check_capacity}]
   must_not_call: [save_decision]

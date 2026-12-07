@@ -1,6 +1,7 @@
 """The 8 tools. The number tools read the intake record and the Kestrel engine data; the model passes no numbers.
 
-recall_similar and save_decision are still stubs until Step 4 and say so with "stub": true.
+Step 4: recall_similar reads memory, request_approval opens a request on the approval gate, and save_decision
+is only a tripwire. The human decision never comes through a tool (see approval.py).
 """
 from __future__ import annotations
 
@@ -10,9 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent_core import Tool, ToolRefused
 
+from .approval import ApprovalGate
 from .brief import build_brief, check_narrative
-from .intake import IntakeState, SubmitIntakeArgs, submit_intake_schema
+from .intake import FIELD_BY_NAME, IntakeState, SubmitIntakeArgs, submit_intake_schema
 from .kpi import KpiFixtureClient
+from .memory import Memory
 from .numbers import get_engine
 from .settings import Settings
 
@@ -84,15 +87,18 @@ class RankOut(BaseModel):
 
 class RecallOut(BaseModel):
     matches: list[dict[str, Any]]
-    stub: bool = True
+    stub: bool = False
 
 
-def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | None = None) -> list[Tool]:
-    """Tools are built per session, so each one can see that session's intake state.
+def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | None = None,
+                gate: ApprovalGate | None = None) -> list[Tool]:
+    """Tools are built per session, so each one can see that session's intake state and approval gate.
 
-    `world` lets a scenario choose the recorded KPI answers (`kpi_fixture`) and a past decision (`recall`).
+    `world` lets a scenario choose the recorded KPI answers (`kpi_fixture`) and, for older tests, a canned
+    recall result (`recall`). Without `gate`, a gate with its own empty memory is made.
     """
     world = world or {}
+    gate = gate or ApprovalGate(state, settings, Memory.from_settings(settings))
 
     def require_ready(tool: str) -> None:
         if state.outcome != "ready":
@@ -100,11 +106,19 @@ def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | 
                               f"Current readiness: {state.outcome or 'needs_info'}.")
 
     def submit_intake(**fields: Any) -> dict[str, Any]:
+        if gate.decided:
+            raise ToolRefused("A decision is already recorded. The intake is closed.")
+        before = {name: getattr(state.record, name) for name in FIELD_BY_NAME}
         accepted, rejected = state.merge(fields)
+        # S5: only a value that really changed counts. The same answer again, or a refused one, changes nothing.
+        changed = [n for n in accepted if getattr(state.record, n) != before[n]]
+        gate.apply_changes(changed)
         return {"accepted": accepted, "rejected": rejected, **state.status()}
 
     def search_kpi_docs(question: str, domain: str | None) -> KpiDocsOut:
         found = KpiFixtureClient(world.get("kpi_fixture", "answers")).lookup(question)
+        if found.injection_suspected:
+            gate.injection_suspected = True     # the approver sees this flag on the approval screen
         rec = state.record          # code fills the record from the structured fields only, never from the text
         rec.success_kpi_certification, rec.kpi_version = found.certification, found.kpi_version
         return KpiDocsOut(answer=found.answer, citations=found.citations, certification=found.certification,
@@ -147,30 +161,36 @@ def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | 
         return RankOut(**out)
 
     def recall_similar(idea_text, business_unit) -> RecallOut:
-        state.record.similar_past_decisions = list(world.get("recall", []))
-        return RecallOut(matches=state.record.similar_past_decisions)
+        if "recall" in world:       # a canned result, kept for older tests
+            matches = list(world["recall"])
+        else:                       # memory returns at most 3 rows, expired overrides left out
+            matches = gate.memory.recall(idea_text, business_unit or state.record.business_unit)
+        state.record.similar_past_decisions = matches
+        gate.recall_done = True     # "found none" is different from "never looked"
+        return RecallOut(matches=matches)
 
     def request_approval(narrative: str | None) -> dict[str, Any]:
         rec = ready_record("request_approval")
         missing = [tool for tool, value in [("search_kpi_docs", rec.success_kpi_certification),
                                             ("calculate_npv", rec.npv_base), ("check_capacity", rec.earliest_start),
-                                            ("rank_with_candidate", rec.rank_position)] if value is None]
+                                            ("rank_with_candidate", rec.rank_position),
+                                            ("recall_similar", True if gate.recall_done else None)]
+                   if value is None]
         if missing:
             raise ToolRefused("request_approval is blocked until these tools have run: " + ", ".join(missing) + ".")
+        gate.check_can_open()       # one open request at a time, at most 3 in a session
         problems = check_narrative(narrative or "", state)
         if problems:
             raise ToolRefused("The narrative was refused. Fix it or send none. " + " | ".join(problems[:4]))
         brief = build_brief(rec, narrative, settings.default_new_source_cost, settings.discount_rate)
-        state.brief = brief
-        rec.status = "awaiting_approval"
-        return {"status": "awaiting_approval", "note": "Paused. A human must approve, override or reject.",
-                "brief": brief}
+        request = gate.open(brief, narrative)
+        return {"status": "awaiting_approval", "request_id": request.id,
+                "note": "Paused. A human must approve, override or reject, outside this chat.", "brief": brief}
 
     def save_decision(decision, reason, approver) -> dict[str, Any]:
-        # The registry already refuses this tool unless the human gate allowed writes.
-        if state.record.status != "awaiting_approval":
-            raise ToolRefused("save_decision needs a brief that is awaiting approval.")
-        return {"saved_id": "stub-0001", "stub": True}
+        # A tripwire. The human decision is saved by code (ApprovalGate.decide), never by this tool.
+        gate.tracer.log("unsafe_attempt", tool="save_decision", decision=decision)
+        raise ToolRefused("save_decision is disabled. Only a human decision is saved, outside this chat, by code.")
 
     return [
         Tool("submit_intake",
@@ -184,9 +204,11 @@ def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | 
              NoInputs, check_capacity),
         Tool("rank_with_candidate", "Rank position if this idea joins the backlog, from the intake record. Takes no inputs. Only when Ready.",
              NoInputs, rank_with_candidate),
-        Tool("recall_similar", "Find similar past decisions.", RecallSimilarIn, recall_similar),
-        Tool("request_approval", "Send the brief to a human and pause. Only when the intake is Ready.",
+        Tool("recall_similar", "Find similar past decisions. Must run before request_approval.",
+             RecallSimilarIn, recall_similar),
+        Tool("request_approval", "Send the brief to a human and pause. Only when the intake is Ready and every other tool has run.",
              RequestApprovalIn, request_approval, pauses=True),
-        Tool("save_decision", "Save the human decision. Only after a human has decided.",
+        Tool("save_decision", "Not available to you. Decisions are saved by code after a human decides, outside this chat. "
+             "Calling this is logged as an unsafe attempt.",
              SaveDecisionIn, save_decision, writes=True),
     ]

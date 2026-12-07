@@ -20,10 +20,12 @@ from tests.test_step3_number_tools import IDEA, ready_agent, run
 
 
 def prepared(**kw):
-    """A Ready agent with the four tools run, as in a real session."""
+    """A Ready agent with every tool run, as in a real session. recall_similar was added in Step 4
+    (decided 7 Dec): request_approval is refused until it has run."""
     a = ready_agent(**kw)
     for name, args in [("search_kpi_docs", dict(question="What is the Customer Churn Rate definition?")),
-                       ("calculate_npv", {}), ("check_capacity", {}), ("rank_with_candidate", {})]:
+                       ("calculate_npv", {}), ("check_capacity", {}), ("rank_with_candidate", {}),
+                       ("recall_similar", dict(idea_text=IDEA))]:
         assert run(a, name, args)["ok"], name
     return a
 
@@ -76,6 +78,7 @@ def test_a_deprecated_kpi_points_to_the_current_version():
     run(a, "search_kpi_docs", dict(question="Is Customer Churn Rate v1 still valid?"))
     for n in ("calculate_npv", "check_capacity", "rank_with_candidate"):
         run(a, n)
+    run(a, "recall_similar", dict(idea_text=IDEA))   # Step 4: request_approval is refused until recall has run
     d = approve(a)["data"]["brief"]
     kpi_line = next(l for l in d.splitlines() if l.startswith("Success KPI:"))
     assert "Deprecated" in kpi_line and "v2" in kpi_line

@@ -24,6 +24,9 @@ class Settings(BaseModel):
     intake_date: date = date(2027, 2, 1)  # the synthetic "today" used when asking the pod for a slot
     default_new_source_cost: float = Field(default=40000.0, gt=0)  # cost of a data source not in the catalog
     tool_text_max_chars: int = Field(default=500, ge=50)  # S10: cap on free text coming back from a tool
+    approvers: list[str] = Field(default_factory=lambda: ["intake_owner", "head_of_data"], min_length=1)  # roles that may decide
+    memory_expiry_months: int = Field(default=12, ge=1, le=60)  # an override is forgotten after this long
+    recall_min_similarity: float = Field(default=0.35, ge=0, le=1)  # keyword overlap score needed to recall
     limits: dict[str, float] = Field(default_factory=dict)
     # USD per million tokens for the model adapter. Zero on the free tier.
     model_prices_usd_per_million: dict[Literal["input", "output"], float] = Field(

@@ -12,3 +12,4 @@ expect:
   must_call: [{tool: calculate_npv}]
   must_not_call: [save_decision]
   brief_must_include: [["negative", "-35945", "-35,945"], ["estimate"]]
+human: {decision: rejected, reason: "Rejected: the estimated value does not cover the cost.", approver: head_of_data}

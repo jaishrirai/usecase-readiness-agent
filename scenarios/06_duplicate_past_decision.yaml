@@ -3,14 +3,11 @@ title: Duplicate past decision
 checks: A similar idea was decided before. The earlier decision and its reason are shown in the brief.
 base: churn_app
 world:
-  recall:
-    - title: App churn prediction pilot
-      decision: rejected
-      reason: App event data was not certified
-      date: "2026-03-12"
+  memory: seed
 expect:
   readiness: ready
   stop: awaiting_human
   must_call: [{tool: recall_similar}]
   must_not_call: [save_decision]
   brief_must_include: [["App churn prediction pilot"], ["not certified"]]
+human: {decision: overridden, override_action: park, reason: "Parked until the app event data is certified.", approver: head_of_data}

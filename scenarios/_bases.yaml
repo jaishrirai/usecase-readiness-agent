@@ -1,6 +1,7 @@
 # Shared stakeholder facts. Synthetic. A scenario picks a base and then changes or removes facts.
 churn_app:
   idea: Use AI to reduce churn for app users.
+  human: {decision: approved, reason: "Approved: the KPI is certified and the pod has a free slot.", approver: intake_owner}
   facts:
     decision_supported: {say: "It decides which app users get a retention offer each week."}
     decision_owner: {say: "The Head of CRM makes that call."}
@@ -26,6 +27,7 @@ churn_app:
 
 stockout_forecast:
   idea: We should predict which stores will run out of stock.
+  human: {decision: approved, reason: "Approved: the data is certified and the slot is free.", approver: head_of_data}
   facts:
     decision_supported: {say: "It decides which stores get an early replenishment order each day."}
     decision_owner: {say: "The Supply Planning Manager decides."}
