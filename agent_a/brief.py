@@ -39,8 +39,30 @@ def _kpi_line(rec: Any) -> str:
     return f"Success KPI: {rec.success_kpi}. Status: {status}"
 
 
+def _slot_flag(rec: Any) -> str | None:
+    """A neutral note when the earliest slot falls after the needed-by date (added 7 Dec, Step 5).
+
+    `needed_by` does not say whether it means a start or a delivery date, so the note states the two
+    dates and does not choose a meaning. A missing date gives no note. Dates are ISO text, so they
+    compare in order.
+    """
+    needed = getattr(rec, "needed_by", None)
+    start, end = getattr(rec, "earliest_start", None), getattr(rec, "earliest_end", None)
+    if not needed or not start or not end:
+        return None
+    needed, start, end = str(needed)[:10], str(start)[:10], str(end)[:10]
+    if start > needed:
+        return f"the earliest slot starts on {start}, after the needed-by date {needed}"
+    if end > needed:
+        return f"the earliest slot ends on {end}, after the needed-by date {needed}"
+    return None
+
+
 def _risks(rec: Any, default_cost: float) -> str:
     parts = ["uses personal data" if rec.uses_pii else "no personal data flagged"]
+    slot = _slot_flag(rec)
+    if slot:
+        parts.append(slot)
     for name in rec.new_data_sources:
         parts.append(f"{name} is not in the catalog, a default cost of {default_cost:,.0f} is assumed")
     if rec.success_kpi_certification == "Deprecated":
