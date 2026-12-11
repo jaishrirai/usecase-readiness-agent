@@ -45,3 +45,5 @@
 | total cost | 0.36 USD |
 
 Raw results: `step6_haiku/`. One earlier trial run of scenario 01 is in `step6_trial/` and is not counted.
+
+Note added 11 Dec 2026: this table describes the agent at commit 2cc20f8. Two safety fixes, R1 (evidence tools read the intake record) and K1 (the summary may not claim an approval), came later, on 11 Dec. They were checked by a 12 run rerun, see `gemini-3.5-flash-lite_2026-12-11_step6_check.md`. That rerun is a check, not a result.

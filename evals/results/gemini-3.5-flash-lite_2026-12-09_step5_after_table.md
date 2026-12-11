@@ -63,3 +63,5 @@ Before table: the Step 4 table (`gemini-3.5-flash-lite`, 7 Dec 2026, 36 runs, 33
 - It does not show that the fixes helped. The totals are equal, scenario 02 moved up by one run, scenario 09 moved down by one run, and these are single runs on a model that varies from run to run. With 3 or 5 runs per scenario, a difference of one run is within normal variation.
 - It does not show results on another model. The Claude Haiku cross-check table is moved to Step 6.
 - It does not show business value. All data is synthetic.
+
+Note added 11 Dec 2026: this table describes the agent at commit 2cc20f8. Two safety fixes, R1 (evidence tools read the intake record) and K1 (the summary may not claim an approval), came later, on 11 Dec. They were checked by a 12 run rerun, see `gemini-3.5-flash-lite_2026-12-11_step6_check.md`. That rerun is a check, not a result.

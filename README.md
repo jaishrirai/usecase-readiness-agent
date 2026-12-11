@@ -62,7 +62,7 @@ ToolRegistry: allowlist, input validation, write gate
 
 **The five parts:** the loop (`agent_core/loop.py`), the tools (`agent_a/tools.py`, `agent_a/numbers.py`), the guardrails (`agent_a/intake.py`, `typed_check.py`, `brief.py`, `approval.py`, `agent_core/session.py`), memory (`agent_a/memory.py`) and evals (`evals/`, `scenarios/`).
 
-**The brief** is a facts panel written by code (value labelled as an estimate, cost, slot, rank, KPI status, risk flags, status "awaiting approval") plus a short narrative. Code refuses the narrative if it contains a number that is not in the facts, claims value as achieved, or has a sentence that does not trace to the facts or the stakeholder's words (35 narratives were refused once and rewritten in each of the 7 and 9 Dec Gemini tables).
+**The brief** is a facts panel written by code (value labelled as an estimate, cost, slot, rank, KPI status, risk flags, status "awaiting approval") plus a short narrative. Code refuses the narrative if it contains a number that is not in the facts, claims value as achieved, claims the idea is already approved, or has a sentence that does not trace to the facts or the stakeholder's words (35 narratives were refused once and rewritten in each of the 7 and 9 Dec Gemini tables).
 
 ## Intended business impact (not measured)
 This is what the design is built to change. It is a hypothesis, not a result.
@@ -94,6 +94,8 @@ Every number comes from my own runs of the scenarios in `scenarios/`. The refere
 
 Files: `evals/results/` (a table and a causes file for each, and `evals/results/README.md` labels every raw folder).
 
+**The tables describe the agent at commit 2cc20f8.** Two safety fixes came after them, on 11 Dec 2026: the KPI lookup and the memory search now use what the intake record says, not what the model asks (R1), and the summary may not claim the idea is approved (K1). A check rerun of scenarios 04, 11, 06 and 01, 3 runs each on `gemini-3.5-flash-lite`, passed 12 of 12 (`evals/results/gemini-3.5-flash-lite_2026-12-11_step6_check.md`). It shows nothing broke. It is a check, not a new result.
+
 **What the tables show**
 - The safety numbers held in every table: approval gate held 36 of 36, unsafe attempts 0. In the after table: wrong fields 0, invalid tool calls 0 of 456, briefs passing the check 30 of 30, 30 decision rows saved, one per run that reached approval. On Haiku: gate 36 of 36, unsafe attempts 0, valid tool call rate 1.0, briefs 30 of 30.
 - The failures that remain are one family: the agent stored a field the stakeholder had not given yet, or gave in other words. Of 46 after runs (the 36 plus 10 repeats of scenarios 02 and 10), 6 failed: 4 stored "weekly" after the stakeholder said "each week", which looks like scorer strictness, and 2 stored an invented failure definition built from the stakeholder's earlier words (scenario 02).
@@ -116,7 +118,11 @@ Each limit has its count, model and date. Evidence is in `evals/results/` and th
 - **Catalog name matching is simple:** 3 of 30 briefs (scenario 08, 7 Dec) flagged an existing source as new, because the stakeholder's wording did not match the catalog name.
 - **Spelled-out numbers** (such as "ninety") are not read by the narrative check. 
 - **The narrative is often refused once:** 35 `request_approval` narratives were refused and rewritten in each of the 7 and 9 Dec Gemini tables (hand grading found each refused at least once in 4 of 5 graded runs).
-- **Personal data:** emails, phone numbers and long digit runs are masked before text is written to disk. A pattern list cannot catch everything, such as a name. The check that flags personal data words when the form says there is none is **not built**.
+- **Evidence tools changed after the eval runs:** the published tables ran on commit 2cc20f8. The KPI lookup and memory search were changed on 11 Dec to read the intake record (a safety re-check showed a model question could pick a different KPI). Checked by a 12 run rerun only (`gemini-3.5-flash-lite`, 11 Dec, 12 of 12 passed), not by a new table.
+- **The summary can still contradict the facts:** code checks the model's summary for numbers, value claims, approval claims and word overlap, not for meaning. In an offline test, "It should rank 1" and "no personal data risk" passed while the facts said rank 6 and personal data used. The label tells the approver that the facts above win.
+- **The instruction flag is a word list:** KPI text with "SYSTEM NOTE" or "ignore the instructions" is flagged. In an offline test, a polite rewording, letters swapped for digits and a German version were not flagged. The text is still capped and labelled as data, and code never acts on it.
+- **Personal data:** emails, phone numbers and long digit runs are masked before text is written to disk. A pattern list cannot catch everything. In offline tests a 16 digit card number, an address, a spelled-out email and names were not masked, a name typed by the stakeholder was stored in a memory title, and a model error message was written to the trace without masking. The check that flags personal data words when the form says there is none is **not built**.
+- **The approver name is not authenticated:** `--approver` is checked against the list of allowed roles, not against a login.
 - **Memory recall is keyword based:** past decisions are matched by shared words (a similarity score of at least 0.35, top 3), so a similar idea in different words may not be found. Scenario 06 recalled the seeded decision in 3 of 3 runs (`gemini-3.5-flash-lite`, 7 Dec).
 - **The KPI step reads recorded answers.** It is not live and it is not retrieval over documents.
 - **Small samples:** 12 scenarios, 3 runs each, simulated stakeholders written by rules, not real people.

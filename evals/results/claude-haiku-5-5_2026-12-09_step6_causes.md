@@ -39,3 +39,5 @@ Read this number with care:
 2. Scorer and agent: decide whether a field stored early from the stakeholder's own words is a fault.
 3. Agent: a rule against storing the idea sentence as the decision supported (scenario 07).
 4. Stakeholder: more question wordings (4 misses in scenario 03).
+
+Note added 11 Dec 2026: this table describes the agent at commit 2cc20f8. Two safety fixes, R1 (evidence tools read the intake record) and K1 (the summary may not claim an approval), came later, on 11 Dec. They were checked by a 12 run rerun, see `gemini-3.5-flash-lite_2026-12-11_step6_check.md`. That rerun is a check, not a result.

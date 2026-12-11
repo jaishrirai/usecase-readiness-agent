@@ -17,6 +17,11 @@
 
 Each table has a `_causes.md` file next to it that explains the failed runs.
 
+## Checks, not tables
+| File | Model | Date | What it is |
+|---|---|---|---|
+| `gemini-3.5-flash-lite_2026-12-11_step6_check.md` | gemini-3.5-flash-lite | 11 Dec 2026 | Check rerun after the R1 and K1 safety fixes: scenarios 04, 11, 06 and 01, 3 runs each, 12 of 12 passed. Shows nothing broke. Not a result table |
+
 ## Raw result folders
 | Folder | What it is | Part of the 36 run table |
 |---|---|---|
@@ -28,6 +33,7 @@ Each table has a `_causes.md` file next to it that explains the failed runs.
 | `step4_day1`, `step4_day2` | Raw runs behind the Step 4 table | Yes |
 | `step5_before` | Five extra repeats each of scenarios 02 and 10, run on 7 Dec before the fixes | **No.** Not part of the 36 run table. Used only for the direct before and after pairs |
 | `step5_after_day1`, `step5_after_day2` | Raw runs behind the Step 5 after table | Yes |
+| `step6_check` | Raw runs behind the 11 Dec check rerun | **No.** A check, not a table |
 | `step5_after_repeat02`, `step5_after_repeat10` | Five extra repeats each of scenarios 02 and 10 after the fixes | **No.** Not part of the 36 run table. These 10 runs are counted in the 46 after runs and used for the direct pairs |
 | `step6_haiku` | Raw runs behind the Haiku 5.5 table, one result file per scenario | Yes |
 | `step6_trial` | Trial run of `claude-haiku-5-5` before its 36 run table (Step 6) | **No**, trial run, not counted |

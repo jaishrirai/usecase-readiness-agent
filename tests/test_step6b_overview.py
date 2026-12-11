@@ -394,3 +394,11 @@ def test_baseline_bar_is_grey_because_it_is_a_different_model(html):
         return [x.attrs.get("class", "") for x in row.find_all("rect") if "fg" in x.attrs.get("class", "")][0]
     assert "base" in fg(body[0]).split()
     assert all("base" not in fg(r).split() for r in body[1:])
+
+
+def test_page_says_the_evidence_tools_changed_after_the_runs(html):
+    """Step 6 (11 Dec): R1 and K1 came after the published tables. The page says so in one limits row."""
+    name = "gemini-3.5-flash-lite_2026-12-11_step6_check.md"
+    assert (RESULTS / name).is_file()
+    text = block(html, "limits").text()
+    assert name in text and "check, not a result" in text

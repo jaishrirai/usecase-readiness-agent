@@ -118,6 +118,10 @@ LIMITS = [
      "consequence": "A similar past decision written in different words may not be found."},
     {"readme_label": "The KPI step reads recorded answers", "limit": "KPI status is not live",
      "consequence": "The agent cannot see a KPI that changed after the answers were recorded."},
+    {"readme_label": "Evidence tools changed after the eval runs",
+     "limit": "The KPI lookup and memory search changed after the published runs",
+     "consequence": "The tables describe the agent before two safety fixes (11 Dec). A 12 run check found nothing broke: "
+                    "evals/results/gemini-3.5-flash-lite_2026-12-11_step6_check.md. It is a check, not a result."},
     {"readme_label": "Small samples", "limit": "12 scenarios, 3 runs each, simulated stakeholders",
      "consequence": "Results may not carry over to other ideas or to real people."},
     {"readme_label": "Free tier privacy", "limit": "A free model key may let the provider use prompts",

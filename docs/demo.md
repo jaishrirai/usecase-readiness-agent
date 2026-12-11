@@ -14,7 +14,7 @@ Everything here uses synthetic data. Estimated value in the brief comes from the
 
 ![The approval screen with the brief, the idea, the evidence, the estimate label and the approve, override and reject choices](screenshots/02_approval_screen_top.png)
 
-**What to notice:** The facts on this screen are built by code from the saved record. The estimate is labelled as an estimate. The summary paragraph is the only part written by the model, and code checks it against the facts.
+**What to notice:** The facts on this screen are built by code from the saved record. The estimate is labelled as an estimate. The summary paragraph is the only part written by the model. Code checks its numbers and wording against the facts, not its meaning, and refuses a summary that claims the idea is approved. The screenshot shows the label used before 11 Dec.
 
 ## 3. A person approves
 
