@@ -14,3 +14,10 @@ evals/results/reference_*
 docs/Agent_A_*.md
 docs/Work_Summary_*.md
 docs/project_kit/
+
+# unpublished raw runs, not part of any published table
+evals/results/after_harness_fix/
+evals/results/step3_pilot/
+evals/results/step5_fix_check/
+evals/results/gemini-3.1-flash-lite_2026-11-19_01.*
+evals/results/**/reference_*
