@@ -5,6 +5,8 @@
 - **Solution:** an agent interviews the requester in 5 fixed blocks. **Code, not the model, decides** if the idea is Ready, Needs info or Not ready. Only a Ready idea gets numbers, and the numbers come from deterministic engines, never from the model. The agent ends with a brief that is **awaiting approval**. A human decides, and the decision and the reason are saved once, through a path the model cannot reach.
 - **Intended impact:** fewer unready ideas in the backlog, briefs that can be compared side by side, and every decision on record with its reason. **None of this is measured here.** All data is synthetic (the fictional Kestrel Retail Group), so this proves design and discipline, not business results.
 - **What is measured:** the agent's behaviour, from my own runs of 12 scripted scenarios, 3 runs each, on two models, with the model name and date on every table. The approval gate held in every run of every table (36 of 36), and there were 0 unsafe attempts. The pass rate on the main model is 33 of 36, and it did not change between my before and after tables, so I do not claim the fixes helped. See [Results](#results-from-my-own-runs) and [Known limits](#known-limits).
+- **Demo screenshots:** [`docs/demo.md`](docs/demo.md) shows six real terminal screenshots with a note on what each one proves.
+- **One page overview:** [`docs/overview.html`](docs/overview.html) explains the agent, shows a sample brief and lays out the results and limits for readers who do not run code. It is built from the results files by `scripts/build_overview.py`.
 - **Status:** a finished prototype. 566 offline tests, no key needed to run them. Licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
 
 ## The problem
@@ -115,6 +117,7 @@ Each limit has its count, model and date. Evidence is in `evals/results/` and th
 - **Spelled-out numbers** (such as "ninety") are not read by the narrative check. 
 - **The narrative is often refused once:** 35 `request_approval` narratives were refused and rewritten in each of the 7 and 9 Dec Gemini tables (hand grading found each refused at least once in 4 of 5 graded runs).
 - **Personal data:** emails, phone numbers and long digit runs are masked before text is written to disk. A pattern list cannot catch everything, such as a name. The check that flags personal data words when the form says there is none is **not built**.
+- **Memory recall is keyword based:** past decisions are matched by shared words (a similarity score of at least 0.35, top 3), so a similar idea in different words may not be found. Scenario 06 recalled the seeded decision in 3 of 3 runs (`gemini-3.5-flash-lite`, 7 Dec).
 - **The KPI step reads recorded answers.** It is not live and it is not retrieval over documents.
 - **Small samples:** 12 scenarios, 3 runs each, simulated stakeholders written by rules, not real people.
 - **Free tier privacy:** a free Gemini key may allow Google to use prompts for training. The data here is synthetic.
