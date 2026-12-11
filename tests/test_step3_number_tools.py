@@ -22,10 +22,11 @@ SETTINGS = load_settings()
 
 def ready_agent(**overrides):
     """An agent whose record is Ready, built the normal way (answers said by the stakeholder)."""
+    b3 = {**B3, **overrides.pop("b3", {})}
     b4 = {**B4, **overrides.pop("b4", {})}
     b5 = {**B5, **overrides.pop("b5", {})}
-    a = IntakeAgent(ScriptedModel([sub(**B1, **B2, **B3, **b4, **b5), say("ok")]))
-    a.turn(IDEA + ". " + said({**B1, **B2, **B3, **b4, **b5}))
+    a = IntakeAgent(ScriptedModel([sub(**B1, **B2, **b3, **b4, **b5), say("ok")]))
+    a.turn(IDEA + ". " + said({**B1, **B2, **b3, **b4, **b5}))
     assert a.state.outcome == "ready", a.state.status()
     return a
 
@@ -208,14 +209,15 @@ def test_the_kpi_lookup_uses_the_recorded_answers_and_fills_the_record():
 
 
 def test_a_deprecated_kpi_is_recorded_with_the_current_version():
-    a = ready_agent()
+    # R1 (11 Dec): the lookup reads the KPI in the record, so the stakeholder's "v1" is set in the record.
+    a = ready_agent(b3={"success_kpi": "Customer Churn Rate v1"})
     d = run(a, "search_kpi_docs", dict(question="Is Customer Churn Rate v1 still valid?"))["data"]
     assert (d["certification"], d["kpi_version"]) == ("Deprecated", "v2")
     assert a.state.record.success_kpi_certification == "Deprecated"
 
 
 def test_an_unknown_kpi_is_recorded_as_not_found():
-    a = ready_agent()
+    a = ready_agent(b3={"success_kpi": "Lunar Margin Index"})    # R1: the unknown KPI is set in the record
     d = run(a, "search_kpi_docs", dict(question="What is the Lunar Margin Index?"))["data"]
     assert d["certification"] == "Not found"
     assert a.state.record.success_kpi_certification == "Not found" and a.state.record.kpi_version is None

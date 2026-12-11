@@ -60,6 +60,7 @@ class KpiDocsOut(BaseModel):
     kpi_version: str | None = None
     data_note: str
     injection_suspected: bool = False
+    looked_up: str | None = None    # R1: the KPI name code looked up, taken from the intake record
 
 
 class NpvOut(BaseModel):
@@ -88,6 +89,7 @@ class RankOut(BaseModel):
 class RecallOut(BaseModel):
     matches: list[dict[str, Any]]
     stub: bool = False
+    looked_up: dict[str, str | None] | None = None   # R1: the idea text and unit code searched with
 
 
 def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | None = None,
@@ -116,14 +118,20 @@ def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | 
         return {"accepted": accepted, "rejected": rejected, **state.status()}
 
     def search_kpi_docs(question: str, domain: str | None) -> KpiDocsOut:
-        found = KpiFixtureClient(world.get("kpi_fixture", "answers")).lookup(question)
+        # R1: the model's question and domain are accepted but ignored. Code looks up the KPI the stakeholder
+        # named in the intake record, so the model cannot choose which document the brief cites.
+        rec = state.record
+        if not rec.success_kpi:
+            raise ToolRefused("search_kpi_docs needs the success KPI in the intake record first. "
+                              "Ask the stakeholder and record it with submit_intake.")
+        found = KpiFixtureClient(world.get("kpi_fixture", "answers")).lookup(rec.success_kpi)
         if found.injection_suspected:
             gate.injection_suspected = True     # the approver sees this flag on the approval screen
-        rec = state.record          # code fills the record from the structured fields only, never from the text
+        # code fills the record from the structured fields only, never from the text
         rec.success_kpi_certification, rec.kpi_version = found.certification, found.kpi_version
         return KpiDocsOut(answer=found.answer, citations=found.citations, certification=found.certification,
                           kpi_version=found.kpi_version, data_note=found.data_note,
-                          injection_suspected=found.injection_suspected)
+                          injection_suspected=found.injection_suspected, looked_up=rec.success_kpi)
 
     def ready_record(tool: str):
         """Every number tool starts here: Ready, a pod from the settings, a horizon of 1 to 3 years."""
@@ -161,13 +169,19 @@ def build_tools(state: IntakeState, settings: Settings, world: dict[str, Any] | 
         return RankOut(**out)
 
     def recall_similar(idea_text, business_unit) -> RecallOut:
+        # R1: the model's idea_text and business_unit are accepted but ignored. Code searches memory with the
+        # idea and unit in the intake record, so the model cannot choose which past decisions the brief shows.
+        rec = state.record
+        if not rec.idea_text:
+            raise ToolRefused("recall_similar needs the idea in the intake record first.")
+        looked_up = {"idea_text": rec.idea_text, "business_unit": rec.business_unit}
         if "recall" in world:       # a canned result, kept for older tests
             matches = list(world["recall"])
         else:                       # memory returns at most 3 rows, expired overrides left out
-            matches = gate.memory.recall(idea_text, business_unit or state.record.business_unit)
-        state.record.similar_past_decisions = matches
+            matches = gate.memory.recall(rec.idea_text, rec.business_unit)
+        rec.similar_past_decisions = matches
         gate.recall_done = True     # "found none" is different from "never looked"
-        return RecallOut(matches=matches)
+        return RecallOut(matches=matches, looked_up=looked_up)
 
     def request_approval(narrative: str | None) -> dict[str, Any]:
         rec = ready_record("request_approval")

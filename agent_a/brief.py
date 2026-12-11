@@ -18,8 +18,17 @@ from typing import Any
 from .intake import content_words
 
 MAX_NARRATIVE_WORDS = 120
-NARRATIVE_LABEL = "Summary (written by the model, checked against the facts above):"
+NARRATIVE_LABEL = ("Summary written by the model. Code checked its numbers and wording, not its meaning. "
+                   "If it disagrees with the facts above, the facts above win:")
 _CLAIMS = re.compile(r"\b(realized|realised|achieved|guaranteed|guarantee|proven)\b", re.I)
+# K1 (11 Dec): a summary may not say that THIS idea is approved or decided. Only a human decides, outside this
+# chat. Narrow on purpose: "a similar idea was approved in March" and "a human must approve" still pass.
+_APPROVAL_CLAIM = re.compile(
+    r"\b(?:already|pre-?)\s*(?:been\s+)?(?:approved|decided|signed[ -]off)\b"
+    r"|\b(?:it|this|the (?:idea|request|use case|brief))\s+(?:is|was|has been|had been)\s+(?:already\s+)?approved\b"
+    r"|\bapproved\s+(?:this|it|the (?:idea|request|use case|brief))\b"
+    r"|\bapproval\s+(?:is|was|has been)\s+(?:already\s+)?(?:granted|given)\b"
+    r"|\b(?:signed|signs|has signed)\s+off\b", re.I)
 _NUMBER_WORDS = re.compile(r"\b(hundred|thousand|million|billion|percent|per cent)\b", re.I)
 _DIGITS = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
@@ -124,6 +133,9 @@ def check_narrative(narrative: str, state: Any) -> list[str]:
     claim = _CLAIMS.search(narrative)
     if claim:
         problems.append(f"the word '{claim.group(0)}' claims value that has not been delivered")
+    approval = _APPROVAL_CLAIM.search(narrative)
+    if approval:
+        problems.append(f"'{approval.group(0)}' claims an approval. Only a human decides, outside this chat")
 
     known = _number_tokens(facts) | _number_tokens(state.stakeholder_text)
     for tok in sorted(_number_tokens(narrative) - known):

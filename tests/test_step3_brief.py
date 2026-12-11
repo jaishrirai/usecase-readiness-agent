@@ -74,7 +74,7 @@ def test_a_negative_npv_is_shown_as_negative():
 
 
 def test_a_deprecated_kpi_points_to_the_current_version():
-    a = ready_agent()
+    a = ready_agent(b3={"success_kpi": "Customer Churn Rate v1"})   # R1: the "v1" is set in the record
     run(a, "search_kpi_docs", dict(question="Is Customer Churn Rate v1 still valid?"))
     for n in ("calculate_npv", "check_capacity", "rank_with_candidate"):
         run(a, n)
