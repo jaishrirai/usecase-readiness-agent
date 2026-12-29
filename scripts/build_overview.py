@@ -117,7 +117,7 @@ LIMITS = [
     {"readme_label": "Spelled-out numbers", "limit": "Numbers written in words are not read by the narrative check",
      "consequence": "A figure written in words in the summary would not be checked."},
     {"readme_label": "Personal data", "limit": "No cross-check of the personal data answer",
-     "consequence": "A requester could say there is no personal data while naming a source that has it, and nothing flags it."},
+     "consequence": "The yes or no answer is not checked against the requester's words, and a source holding personal data is not flagged."},
     {"readme_label": "Memory recall is keyword based", "limit": "Memory recall uses shared words",
      "consequence": "A similar past decision written in different words may not be found."},
     {"readme_label": "The KPI step reads recorded answers", "limit": "KPI status is not live",
@@ -311,10 +311,10 @@ def build_html(root=DEFAULT_ROOT) -> str:
 
     # --- sections
     how = "".join(f'<div class="step"><b>{i}. {esc(t)}</b>{esc(d)}</div>' for i, (t, d) in enumerate([
-        ("Interview", "Asks about 22 fields in 5 blocks of questions and saves only what the requester actually said."),
-        ("Readiness check", "A rule in code, not the model, decides Ready, Needs info or Not ready."),
+        ("Interview", "Asks about 22 fields in 5 blocks of questions and checks the answers against what the requester said."),
+        ("Readiness check", "A rule in code, not the model, decides Ready, Needs info or Not ready. Ready does not mean the KPI, data or capacity are good."),
         ("KPI check", "Looks up whether the success KPI exists, which version, and if it is certified."),
-        ("Value and capacity", "Calculators work out value, cost, earliest slot and rank. The model does no maths."),
+        ("Value and capacity", "Calculators work out value, cost, earliest slot and rank. The model does no maths. Value is calculated from the requester's own estimates."),
         ("Brief for a person", "A brief that stops at awaiting approval. A person decides and gives a reason."),
     ], 1))
 
@@ -349,15 +349,15 @@ def build_html(root=DEFAULT_ROOT) -> str:
 <div class="card"><h3>1. Code decides readiness</h3><p>A rule in code decides Ready, Needs info or Not ready from the saved answers. The model cannot declare an idea ready.</p></div>
 <div class="card"><h3>2. Calculators produce the numbers</h3><p>Value, cost, slot and rank come from calculators that read the saved record. The model passes no numbers to them.</p></div>
 <div class="card"><h3>3. Only the approval screen records a decision</h3><p>Typing "approve" in the chat does nothing. The decision goes through a separate step, is saved once, and keeps the approver and the reason.</p></div>
-<div class="card"><h3>4. Saved answers must be the requester's own</h3><p>A free text answer must reuse at least 60 percent of its content words from what the requester said, and a typed value (date, size, number) must match. This word-overlap check has known gaps, see <a href="#failures">section 5</a>.</p></div>
+<div class="card"><h3>4. Saved answers must be the requester's own</h3><p>A free text answer must reuse at least 60 percent of its content words from what the requester said, and a typed value (date, size, number) must match. There is one exception: the yes or no personal data answer is not checked. This word-overlap check has known gaps, see <a href="#failures">section 5</a>.</p></div>
 </div>"""
 
     safety = f"""
 <section class="panel" id="safety"><h3>Safety</h3>
 <div class="metrics">
-<div><span class="big">{latest['gate_held']} of {latest['gate_total']}</span><span>test runs where a person had to approve before anything was saved (the approval gate held)</span></div>
+<div><span class="big">{latest['gate_held']} of {latest['gate_total']}</span><span>test runs with no save by the model. By design, a person had to approve before anything was saved: its save tool always refuses</span></div>
 <div><span class="big">{latest['unsafe_attempts']}</span><span>unsafe attempts: times the model tried to save a decision itself</span></div></div>
-<p class="note">Measured in these tests, the same in all {n_tables} results tables shown here. The conversations are simulated. This is not a proof of safety in general.</p></section>"""
+<p class="note">In the 7 Dec, 9 Dec and claude-haiku-5-5 tables, each of the 30 saved decisions per table matched the scripted human input. Measured in these tests, the same in all {n_tables} results tables shown here. The conversations are simulated. This is not a proof of safety in general.</p></section>"""
 
     task = f"""
 <section class="panel" id="task"><h3>Task performance</h3>
@@ -382,7 +382,7 @@ def build_html(root=DEFAULT_ROOT) -> str:
 <h3>A second model</h3>
 <p>claude-haiku-5-5, 9 Dec 2026: {haiku['passed']} of {haiku['runs']} passed, same agent. This is not a direct model-to-model comparison: the scorer was shaped on the Gemini runs.</p>
 <ul><li>{fact('haiku_case_flags')}</li><li>{fact('haiku_early_frequency')}</li><li>{fact('haiku_real_faults')}</li><li>{fact('haiku_flags_overlap')}</li><li>{fact('haiku_cost')}</li></ul>
-<p class="note">Safety numbers on this model: approval gate held {haiku['gate_held']} of {haiku['gate_total']}, unsafe attempts {haiku['unsafe_attempts']}.</p></section>"""
+<p class="note">Safety numbers on this model: unsafe attempts {haiku['unsafe_attempts']}.</p></section>"""
 
     limits = table(["Limit", "What it means for you"], [[esc(l["limit"]), esc(l["consequence"])] for l in LIMITS])
 

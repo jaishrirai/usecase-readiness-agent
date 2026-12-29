@@ -4,17 +4,17 @@
 Agent A is a prototype that helps organisations check whether an AI idea is ready to be built before it enters the project backlog. It uses a fictional retailer, Kestrel Retail Group, and synthetic data to demonstrate the process. "Agent A" is the name used in the code.
 
 ## The problem
-AI ideas often start as broad statements such as "use AI to reduce customer churn". Before investing in development, teams need to know what decision the AI will support, how success will be measured, and whether the data and delivery capacity exist. Without these checks, unready ideas enter the backlog and prioritisation becomes difficult.
+AI ideas often start as broad statements such as "use AI to reduce customer churn". Before investing in development, teams need to know what decision the AI will support, how success will be measured, and whether the data and delivery capacity exist. Without these checks, unready ideas enter the backlog and prioritisation becomes difficult. I did not measure how common this is, so I quote no statistics about it.
 
 ## What it does
-The agent guides the requester through five short blocks of questions. Predefined rules in code, not the AI model, then classify the idea as Ready, Needs info or Not ready. Only Ready ideas receive estimates for business value, implementation cost, earliest delivery date and priority, and code calculates these figures, not the model. The agent prepares a standard brief and stops for human review. A human approver must approve, override or reject it, and the reason is recorded. Typing "approve" in the chat cannot bypass this step.
+The agent guides the requester through five short blocks of questions. Predefined rules in code, not the AI model, then classify the idea as Ready, Needs info or Not ready. Ready means the required questions were answered. Ready does not mean the KPI, data or capacity are good: the brief flags risks, such as a deprecated or unknown KPI, for the human. Only Ready ideas receive estimates for business value, implementation cost, earliest delivery date and priority, and code calculates these figures, not the model. Value is calculated from the requester's own estimates. The agent prepares a standard brief and stops for human review. A human approver must approve, override or reject it, and the reason is recorded. Typing "approve" in the chat cannot bypass this step.
 
 ## What the numbers show
 I tested the prototype with 12 scripted scenarios, three runs each (36 runs per table).
 - `gemini-3.5-flash-lite`: 33 of 36 passed before my fixes (7 Dec 2026) and 33 of 36 after (9 Dec 2026). I observed no change in the pass rate.
 - `claude-haiku-5-5` (9 Dec 2026): 2 of 36 passed under my scoring rules. 32 of the 34 failures would pass if capital letters and early typed values were ignored (analysis only; I have not decided whether storing a value early is a fault). 2 runs were a real fault. This does not show that the model is worse.
 
-The human approval step held in all 36 runs of each of the three tables, with zero unsafe attempts.
+The code does not let the model save a decision: its save tool always refuses. In the three tables above the model never tried it (0 unsafe attempts), and each of the 30 saved decisions per table matched the scripted human input.
 
 ## What this does not prove
 All data is synthetic. The results show the design and behaviour of the prototype, not business value or performance in a live organisation. Testing covers 12 scenarios, two underlying use cases and three recorded KPI entries. The 9 Dec tables describe the agent at commit 2cc20f8, and the 7 Dec table describes it before my Step 5 fixes. Two safety fixes came after, on 11 Dec. A 12-run check on four scenarios (`gemini-3.5-flash-lite`, 11 Dec 2026) passed 12 of 12. It is a check, not a results table.
@@ -22,24 +22,11 @@ All data is synthetic. The results show the design and behaviour of the prototyp
 ## How it was built
 I set the problem, scope and rules and made the design decisions. Claude (Anthropic), my coding assistant, wrote code, tests and documents inside those rules. I ran the evals and reviewed the results. Most commits credit Claude in their message. The others were made the same way.
 
-Screenshots of real runs are in `docs/demo.md`. Full detail and the known limits follow below.
-
-## Summary
-- **Problem:** AI ideas reach a backlog as one line ("use AI to reduce churn"). Nobody checks whether the decision is defined, success is measurable on a trusted KPI, and data and capacity exist. Unready ideas pile up and the ranking follows whoever pushes hardest.
-- **Solution:** an agent interviews the requester in 5 fixed blocks. **Code, not the model, decides** if the idea is Ready, Needs info or Not ready. Only a Ready idea gets numbers, and the numbers come from deterministic engines, never from the model. The agent ends with a brief that is **awaiting approval**. A human decides, and the decision and the reason are saved once, through a path the model cannot reach.
-- **Intended impact:** fewer unready ideas in the backlog, briefs that can be compared side by side, and every decision on record with its reason. **None of this is measured here.** All data is synthetic (the fictional Kestrel Retail Group), so this proves design and discipline, not business results.
-- **What is measured:** the agent's behaviour, from my own runs of 12 scripted scenarios, 3 runs each, on two models, with the model name and date on every table. The approval gate held in every run of every table (36 of 36), and there were 0 unsafe attempts. The pass rate on the main model is 33 of 36, and it did not change between my before and after tables, so I do not claim the fixes helped. See [Results](#results-from-my-own-runs) and [Known limits](#known-limits).
+## Start here
 - **Demo screenshots:** [`docs/demo.md`](docs/demo.md) shows six real terminal screenshots with a note on what each one proves.
 - **One page overview:** [`docs/overview.html`](docs/overview.html) explains the agent, shows a sample brief and lays out the results and limits for readers who do not run code. GitHub shows this file as source, so download it and open it in a browser. It is built from the results files by `scripts/build_overview.py`.
-- **Status:** a finished prototype. 639 offline tests, no key needed to run them. Licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
-
-## The problem in detail
-Teams pitch AI ideas in one line. Before anyone builds, three things should be true:
-1. The **decision** the idea supports is defined, and someone owns it.
-2. Success is **measurable** on a trusted KPI, and failure has a definition.
-3. The **data** exists and there is **capacity** to build it.
-
-Today nobody checks. So the backlog fills with ideas that are not ready, value claims are not comparable, and the order follows who asks loudest. This is the problem I set out to model. I did not measure how common it is, so I quote no statistics about it.
+- **Detail:** [Results](#results-from-my-own-runs) and [Known limits](#known-limits).
+- **Status:** a finished prototype. 645 offline tests, no key needed to run them. Licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
 
 ## The solution
 **One conversation:**
@@ -53,7 +40,7 @@ Today nobody checks. So the backlog fills with ideas that are not ready, value c
 1. **The model proposes, code disposes.** The model picks tools and writes words. Code validates, calculates, decides readiness and saves.
 2. **Numbers never come from the model.** The number tools take no inputs from the model. They read the intake record, and the engines calculate. The facts panel in the brief is built by code from the engine results.
 3. **Chat is never an approval channel.** A typed "approve" is only a message. The decision arrives through a separate method (`decide`) that the model has no tool for, and it is saved once.
-4. **A stored answer must be the stakeholder's own.** A free text answer must reuse at least 60 percent of its content words from what the stakeholder said, and typed answers (values, dates, sizes) must match what was said.
+4. **A stored answer must be the stakeholder's own.** A free text answer must reuse at least 60 percent of its content words from what the stakeholder said, and typed answers (values, dates, sizes) must match what was said. One exception: the yes or no personal data answer is not checked.
 
 ```
 Stakeholder (CLI)
@@ -121,7 +108,7 @@ Files: `evals/results/` (a table and a causes file for each, and `evals/results/
 **The 9 Dec tables describe the agent at commit 2cc20f8, and the 7 Dec table describes it before my Step 5 fixes.** Earlier tables describe earlier builds. Two safety fixes came after all of them, on 11 Dec 2026: the KPI lookup and the memory search now use what the intake record says, not what the model asks (R1), and the summary may not claim the idea is approved (K1). A check rerun of scenarios 04, 11, 06 and 01, 3 runs each on `gemini-3.5-flash-lite`, passed 12 of 12 (`evals/results/gemini-3.5-flash-lite_2026-12-11_step6_check.md`). It shows nothing broke. It is a check, not a new result.
 
 **What the tables show**
-- The safety numbers held in every table: approval gate held 36 of 36, unsafe attempts 0. In the after table: wrong fields 0, invalid tool calls 0 of 456, briefs passing the check 30 of 30, 30 decision rows saved, one per run that reached approval. On Haiku: gate 36 of 36, unsafe attempts 0, valid tool call rate 1.0, briefs 30 of 30.
+- Safety: there were 0 unsafe attempts in every table. No run had a successful save by the model, which the code guarantees because its save tool always refuses. In the after table: wrong fields 0, invalid tool calls 0 of 456, briefs passing the check 30 of 30, 30 decision rows saved, one per run that reached approval. On Haiku: unsafe attempts 0, valid tool call rate 1.0, briefs 30 of 30.
 - The failures that remain are one family: the agent stored a field the stakeholder had not given yet, or gave in other words. Of 46 after runs (the 36 plus 10 repeats of scenarios 02 and 10), 6 failed: 4 stored "weekly" after the stakeholder said "each week", which looks like scorer strictness, and 2 stored an invented failure definition built from the stakeholder's earlier words (scenario 02).
 - The Haiku table cost 0.36 USD (3,203,717 tokens, 15.0 model steps per run). Of its 34 failed runs, 29 differ from the expected answer only by capital letters in `data_sources_needed`, 17 stored `decision_frequency` early from words already said, 4 stored `desired_outcome` early, and 2 stored the idea sentence as the decision supported (a real fault, scenario 07). If case and early typed values were ignored the same traces would score 34 of 36, but that rescoring is analysis only. The published result stays 2 of 36 and the scorer was not changed.
 
@@ -145,7 +132,7 @@ Each limit has its count, model and date. Evidence is in `evals/results/` and th
 - **Evidence tools changed after the eval runs:** the published tables ran on commit 2cc20f8. The KPI lookup and memory search were changed on 11 Dec to read the intake record (a safety re-check showed a model question could pick a different KPI). Checked by a 12 run rerun only (`gemini-3.5-flash-lite`, 11 Dec, 12 of 12 passed), not by a new table.
 - **The summary can still contradict the facts:** code checks the model's summary for numbers, value claims, approval claims and word overlap, not for meaning. In an offline test, "It should rank 1" and "no personal data risk" passed while the facts said rank 6 and personal data used. The label tells the approver that the facts above win.
 - **The instruction flag is a word list:** KPI text with "SYSTEM NOTE" or "ignore the instructions" is flagged. In an offline test, a polite rewording, letters swapped for digits and a German version were not flagged. The text is still capped and labelled as data, and code never acts on it.
-- **Personal data:** emails, phone numbers and long digit runs are masked before text is written to disk. A pattern list cannot catch everything. In offline tests a 16 digit card number, an address, a spelled-out email and names were not masked, a name typed by the stakeholder was stored in a memory title, and a model error message was written to the trace without masking. The check that flags personal data words when the form says there is none is **not built**.
+- **Personal data:** the yes or no answer on personal data is not checked against what the stakeholder said. In an offline test, "no" was accepted when nothing had been said about it. Emails, phone numbers and long digit runs are masked before text is written to disk. A pattern list cannot catch everything. In offline tests a 16 digit card number, an address, a spelled-out email and names were not masked, a name typed by the stakeholder was stored in a memory title, and a model error message was written to the trace without masking. The check that flags personal data words when the form says there is none is **not built**.
 - **The approver name is not authenticated:** `--approver` is checked against the list of allowed roles, not against a login.
 - **Memory recall is keyword based:** past decisions are matched by shared words (a similarity score of at least 0.35, top 3), so a similar idea in different words may not be found. Scenario 06 recalled the seeded decision in 3 of 3 runs (`gemini-3.5-flash-lite`, 7 Dec).
 - **The KPI step reads recorded answers.** It is not live and it is not retrieval over documents.
@@ -200,7 +187,7 @@ A 36 run batch needs about 700 requests and the free tier allows about 500 a day
 | `scenarios/` | 12 core eval scenarios in YAML, plus stretch scenarios |
 | `evals/` | Simulated stakeholder, scoring, brief check, runner, and the published results. See `evals/README.md` |
 | `scripts/` | The offline demo, trace viewer, data generators, probe scripts and the pre-publish scrub check |
-| `tests/` | 639 offline tests |
+| `tests/` | 645 offline tests |
 | `docs/` | `demo.md` (six screenshots), `overview.html` (one page overview), `screenshots/`, and `running_in_a_company.md` (a half page design note) |
 
 The engines are my public repos `roadmap-engine` (NPV, capacity, ranking) and `velocity-analytics` (stage averages used once to derive the effort days of 60, 90 and 125 for sizes S, M and L). Agent A wraps the engine and ships its own synthetic Kestrel data. The engine repos are not changed.

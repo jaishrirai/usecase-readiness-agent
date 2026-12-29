@@ -32,7 +32,7 @@ def test_readme_opens_with_the_new_first_screen():
     text = read("README.md")
     assert text.startswith(f"# {NAME} (Agent A)\n")
     order = ["## In short", "## The problem", "## What it does", "## What the numbers show",
-             "## What this does not prove", "## How it was built", "## Summary"]
+             "## What this does not prove", "## How it was built", "## Start here"]
     places = [text.index(f"\n{h}\n") for h in order]
     assert places == sorted(places)
 
