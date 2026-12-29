@@ -1,8 +1,8 @@
-# Running Agent A inside a company (design only)
+# Running the Use Case Readiness Agent inside a company (design only)
 
 ## Summary
 - This is a half page design note. Nothing here is built or deployed.
-- Agent A today is a prototype on synthetic data for the fictional Kestrel Retail Group. The four rules in code stay the same in any setting: code decides readiness, engines calculate numbers, a human decision is saved once through a separate path, and evals use numbers from real runs.
+- The Use Case Readiness Agent (Agent A in the code) today is a prototype on synthetic data for the fictional Kestrel Retail Group. The four rules in code stay the same in any setting: code decides readiness, engines calculate numbers, a human decision is saved once through a separate path, and evals use numbers from real runs.
 
 ## What would change
 | Area | Prototype | In a company |

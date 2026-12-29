@@ -4,6 +4,7 @@
 - **What this is:** a small rerun to check that two safety fixes made after the published tables did not break the agent. It is a check, not a result table. It is not compared with any earlier table.
 - **Model and date:** `gemini-3.5-flash-lite` (Gemini API, free tier), 11 Dec 2026, run 14:46 to 15:06 IST.
 - **Agent:** commit `3acce9c` ("Step 6: evidence tools read the record (R1), summary approval check (K1)"). The published tables describe the agent at commit `2cc20f8`. R1 and K1 came later.
+- **Note added 29 Dec 2026:** `3acce9c` is now `90b3375`. Only the commit message changed, the code is the same.
 - **Runs:** scenarios 04, 11 and 06 (the ones R1 touches) and 01 (a control), 3 runs each, 12 runs.
 - **Outcome:** 12 of 12 passed. The 12 runs show nothing broke. They do not show the agent improved.
 

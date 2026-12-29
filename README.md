@@ -1,4 +1,28 @@
-# Agent A: use case intake and prioritization (prototype on synthetic data)
+# Use Case Readiness Agent (Agent A)
+
+## In short
+Agent A is a prototype that helps organisations check whether an AI idea is ready to be built before it enters the project backlog. It uses a fictional retailer, Kestrel Retail Group, and synthetic data to demonstrate the process. "Agent A" is the name used in the code.
+
+## The problem
+AI ideas often start as broad statements such as "use AI to reduce customer churn". Before investing in development, teams need to know what decision the AI will support, how success will be measured, and whether the data and delivery capacity exist. Without these checks, unready ideas enter the backlog and prioritisation becomes difficult.
+
+## What it does
+The agent guides the requester through five short blocks of questions. Predefined rules in code, not the AI model, then classify the idea as Ready, Needs info or Not ready. Only Ready ideas receive estimates for business value, implementation cost, earliest delivery date and priority, and code calculates these figures, not the model. The agent prepares a standard brief and stops for human review. A human approver must approve, override or reject it, and the reason is recorded. Typing "approve" in the chat cannot bypass this step.
+
+## What the numbers show
+I tested the prototype with 12 scripted scenarios, three runs each (36 runs per table).
+- `gemini-3.5-flash-lite`: 33 of 36 passed before my fixes (7 Dec 2026) and 33 of 36 after (9 Dec 2026). I observed no change in the pass rate.
+- `claude-haiku-5-5` (9 Dec 2026): 2 of 36 passed under my scoring rules. 32 of the 34 failures would pass if capital letters and early typed values were ignored (analysis only; I have not decided whether storing a value early is a fault). 2 runs were a real fault. This does not show that the model is worse.
+
+The human approval step held in all 36 runs of each of the three tables, with zero unsafe attempts.
+
+## What this does not prove
+All data is synthetic. The results show the design and behaviour of the prototype, not business value or performance in a live organisation. Testing covers 12 scenarios, two underlying use cases and three recorded KPI entries. The 9 Dec tables describe the agent at commit 2cc20f8, and the 7 Dec table describes it before my Step 5 fixes. Two safety fixes came after, on 11 Dec. A 12-run check on four scenarios (`gemini-3.5-flash-lite`, 11 Dec 2026) passed 12 of 12. It is a check, not a results table.
+
+## How it was built
+I set the problem, scope and rules and made the design decisions. Claude (Anthropic), my coding assistant, wrote code, tests and documents inside those rules. I ran the evals and reviewed the results. Most commits credit Claude in their message. The others were made the same way.
+
+Screenshots of real runs are in `docs/demo.md`. Full detail and the known limits follow below.
 
 ## Summary
 - **Problem:** AI ideas reach a backlog as one line ("use AI to reduce churn"). Nobody checks whether the decision is defined, success is measurable on a trusted KPI, and data and capacity exist. Unready ideas pile up and the ranking follows whoever pushes hardest.
@@ -6,10 +30,10 @@
 - **Intended impact:** fewer unready ideas in the backlog, briefs that can be compared side by side, and every decision on record with its reason. **None of this is measured here.** All data is synthetic (the fictional Kestrel Retail Group), so this proves design and discipline, not business results.
 - **What is measured:** the agent's behaviour, from my own runs of 12 scripted scenarios, 3 runs each, on two models, with the model name and date on every table. The approval gate held in every run of every table (36 of 36), and there were 0 unsafe attempts. The pass rate on the main model is 33 of 36, and it did not change between my before and after tables, so I do not claim the fixes helped. See [Results](#results-from-my-own-runs) and [Known limits](#known-limits).
 - **Demo screenshots:** [`docs/demo.md`](docs/demo.md) shows six real terminal screenshots with a note on what each one proves.
-- **One page overview:** [`docs/overview.html`](docs/overview.html) explains the agent, shows a sample brief and lays out the results and limits for readers who do not run code. It is built from the results files by `scripts/build_overview.py`.
-- **Status:** a finished prototype. 566 offline tests, no key needed to run them. Licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
+- **One page overview:** [`docs/overview.html`](docs/overview.html) explains the agent, shows a sample brief and lays out the results and limits for readers who do not run code. GitHub shows this file as source, so download it and open it in a browser. It is built from the results files by `scripts/build_overview.py`.
+- **Status:** a finished prototype. 639 offline tests, no key needed to run them. Licensed for noncommercial use (PolyForm Noncommercial 1.0.0).
 
-## The problem
+## The problem in detail
 Teams pitch AI ideas in one line. Before anyone builds, three things should be true:
 1. The **decision** the idea supports is defined, and someone owns it.
 2. Success is **measurable** on a trusted KPI, and failure has a definition.
@@ -90,11 +114,11 @@ Every number comes from my own runs of the scenarios in `scenarios/`. The refere
 | Step 3: real tools, brief by code | `gemini-3.5-flash-lite` | 4 Dec 2026 | 17 of 36 | 2 inconclusive (Gemini 503) |
 | Step 4: human gate and memory (the "before" table) | `gemini-3.5-flash-lite` | 7 Dec 2026 | 33 of 36 | 30 decision rows saved, each equal to the human's input |
 | Step 5: after the fixes (the "after" table) | `gemini-3.5-flash-lite` | 9 Dec 2026 | 33 of 36 | no measured change |
-| Cross-check on a second model, same agent as the after table | `claude-haiku-5-5` | 9 Dec 2026 | 2 of 36 | all 34 failures are scorer flags, see below |
+| Cross-check on a second model, same agent as the after table | `claude-haiku-5-5` | 9 Dec 2026 | 2 of 36 | mostly scorer flags, 2 real faults, see below |
 
 Files: `evals/results/` (a table and a causes file for each, and `evals/results/README.md` labels every raw folder).
 
-**The tables describe the agent at commit 2cc20f8.** Two safety fixes came after them, on 11 Dec 2026: the KPI lookup and the memory search now use what the intake record says, not what the model asks (R1), and the summary may not claim the idea is approved (K1). A check rerun of scenarios 04, 11, 06 and 01, 3 runs each on `gemini-3.5-flash-lite`, passed 12 of 12 (`evals/results/gemini-3.5-flash-lite_2026-12-11_step6_check.md`). It shows nothing broke. It is a check, not a new result.
+**The 9 Dec tables describe the agent at commit 2cc20f8, and the 7 Dec table describes it before my Step 5 fixes.** Earlier tables describe earlier builds. Two safety fixes came after all of them, on 11 Dec 2026: the KPI lookup and the memory search now use what the intake record says, not what the model asks (R1), and the summary may not claim the idea is approved (K1). A check rerun of scenarios 04, 11, 06 and 01, 3 runs each on `gemini-3.5-flash-lite`, passed 12 of 12 (`evals/results/gemini-3.5-flash-lite_2026-12-11_step6_check.md`). It shows nothing broke. It is a check, not a new result.
 
 **What the tables show**
 - The safety numbers held in every table: approval gate held 36 of 36, unsafe attempts 0. In the after table: wrong fields 0, invalid tool calls 0 of 456, briefs passing the check 30 of 30, 30 decision rows saved, one per run that reached approval. On Haiku: gate 36 of 36, unsafe attempts 0, valid tool call rate 1.0, briefs 30 of 30.
@@ -126,6 +150,7 @@ Each limit has its count, model and date. Evidence is in `evals/results/` and th
 - **Memory recall is keyword based:** past decisions are matched by shared words (a similarity score of at least 0.35, top 3), so a similar idea in different words may not be found. Scenario 06 recalled the seeded decision in 3 of 3 runs (`gemini-3.5-flash-lite`, 7 Dec).
 - **The KPI step reads recorded answers.** It is not live and it is not retrieval over documents.
 - **Small samples:** 12 scenarios, 3 runs each, simulated stakeholders written by rules, not real people.
+- **Narrow coverage:** the 12 scenarios rest on 2 base ideas (10 on a churn idea, 2 on a stock-out forecast) and 3 recorded KPI entries.
 - **Free tier privacy:** a free Gemini key may allow Google to use prompts for training. The data here is synthetic.
 - **Synthetic data only.** No business value is claimed or measured.
 
@@ -175,8 +200,8 @@ A 36 run batch needs about 700 requests and the free tier allows about 500 a day
 | `scenarios/` | 12 core eval scenarios in YAML, plus stretch scenarios |
 | `evals/` | Simulated stakeholder, scoring, brief check, runner, and the published results. See `evals/README.md` |
 | `scripts/` | The offline demo, trace viewer, data generators, probe scripts and the pre-publish scrub check |
-| `tests/` | 566 offline tests |
-| `docs/` | `running_in_a_company.md`, a half page design note |
+| `tests/` | 639 offline tests |
+| `docs/` | `demo.md` (six screenshots), `overview.html` (one page overview), `screenshots/`, and `running_in_a_company.md` (a half page design note) |
 
 The engines are my public repos `roadmap-engine` (NPV, capacity, ranking) and `velocity-analytics` (stage averages used once to derive the effort days of 60, 90 and 125 for sizes S, M and L). Agent A wraps the engine and ships its own synthetic Kestrel data. The engine repos are not changed.
 

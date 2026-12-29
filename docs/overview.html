@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Use Case Intake Assistant (Agent A prototype)</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Use Case Readiness Agent (prototype on synthetic data)</title><style>
 :root{--ink:#1f2933;--muted:#52606d;--line:#d9e0e7;--soft:#f5f7fa;--accent:#1f4e79;--accent2:#e8f0f7;--warn:#8a5a00;--warnbg:#fdf6e3}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
@@ -48,8 +48,8 @@ svg.bar rect.bg{fill:var(--line)}svg.bar rect.fg{fill:var(--accent)}svg.bar rect
 </style></head>
 <body>
 <header><div class="in">
-<h1>Use Case Intake Assistant</h1>
-<p class="tag">Agent A, prototype on synthetic data</p>
+<h1>Use Case Readiness Agent</h1>
+<p class="tag">Agent A in the code, prototype on synthetic data</p>
 <p class="sub">From an AI idea to a decision-ready brief for a human.</p>
 <p class="what">You describe an idea in chat. The assistant interviews you, checks the idea is ready, works out value, cost and capacity with calculators, and writes a brief. A person then approves, overrides or rejects it, with a reason.</p>
 <p class="banner">Synthetic data (the fictional Kestrel Retail Group). Nothing on this page is business value. Every number comes from my own runs, with the model and date shown.</p>
@@ -146,7 +146,8 @@ python -m agent_a.cli --approver intake_owner --seed</pre>
 <p class="note">Raw files for every table are listed in <a href="../evals/results/README.md">evals/results/README.md</a>.</p>
 </details>
 </main>
-<footer><div class="in"><p>Built by Jaishri Rai with scripts/build_overview.py from the files in evals/results/ and from the README. The headline numbers are read from those files when the page is built. Synthetic data only.</p>
+<footer><div class="in"><p>Jaishri Rai: I set the problem, scope and rules and made the design decisions. Claude (Anthropic), my coding assistant, wrote code, tests and documents inside those rules. I ran the evals and reviewed the results.</p>
+<p>This page is built by scripts/build_overview.py from the files in evals/results/ and from the README. The headline numbers are read from those files when the page is built. Synthetic data only.</p>
 <p><a href="../README.md">README</a> &middot; <a href="../evals/results/README.md">Results files</a> &middot; <a href="running_in_a_company.md">Running it in a company</a></p></div></footer>
 </body>
 </html>

@@ -32,6 +32,10 @@ class OverviewError(Exception):
     """A results file, a cited snippet or a README limit is missing."""
 
 
+# ---- who did what, the same words as the README section "How it was built" ------------------
+CREDIT = ("I set the problem, scope and rules and made the design decisions. Claude (Anthropic), my coding "
+          "assistant, wrote code, tests and documents inside those rules. I ran the evals and reviewed the results.")
+
 # ---- the five progress rows. Counts are parsed from the files, never stored here ------------
 PROGRESS = [
     {"file": "gemini-3.1-flash-lite_2026-11-19.md", "stage": "Baseline",
@@ -407,8 +411,8 @@ def build_html(root=DEFAULT_ROOT) -> str:
 
     body = f"""<body>
 <header><div class="in">
-<h1>Use Case Intake Assistant</h1>
-<p class="tag">Agent A, prototype on synthetic data</p>
+<h1>Use Case Readiness Agent</h1>
+<p class="tag">Agent A in the code, prototype on synthetic data</p>
 <p class="sub">From an AI idea to a decision-ready brief for a human.</p>
 <p class="what">You describe an idea in chat. The assistant interviews you, checks the idea is ready, works out value, cost and capacity with calculators, and writes a brief. A person then approves, overrides or rejects it, with a reason.</p>
 <p class="banner">Synthetic data (the fictional Kestrel Retail Group). Nothing on this page is business value. Every number comes from my own runs, with the model and date shown.</p>
@@ -472,12 +476,13 @@ python -m agent_a.cli --approver intake_owner --seed</pre>
 <p class="note">Raw files for every table are listed in <a href="../evals/results/README.md">evals/results/README.md</a>.</p>
 </details>
 </main>
-<footer><div class="in"><p>Built by Jaishri Rai with scripts/build_overview.py from the files in evals/results/ and from the README. The headline numbers are read from those files when the page is built. Synthetic data only.</p>
+<footer><div class="in"><p>Jaishri Rai: {CREDIT}</p>
+<p>This page is built by scripts/build_overview.py from the files in evals/results/ and from the README. The headline numbers are read from those files when the page is built. Synthetic data only.</p>
 <p><a href="../README.md">README</a> &middot; <a href="../evals/results/README.md">Results files</a> &middot; <a href="running_in_a_company.md">Running it in a company</a></p></div></footer>
 </body>"""
     return ("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            "<title>Use Case Intake Assistant (Agent A prototype)</title>"
+            "<title>Use Case Readiness Agent (prototype on synthetic data)</title>"
             f"<style>{CSS}</style></head>\n{body}\n</html>\n")
 
 

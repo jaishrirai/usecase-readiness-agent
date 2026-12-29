@@ -1,6 +1,6 @@
 # Demo: six screenshots from live runs
 
-**Summary:** Six real terminal screenshots of Agent A, a prototype on synthetic data for the fictional Kestrel Retail Group. They show the interview, the approval screen, a person approving, a person rejecting, a Not ready result, and the refusal of a typed "approve". Each picture is from one live run each, made on 11 Dec 2026 with gemini-3.5-flash-lite. Wording differs on every run, so your own run will read differently.
+**Summary:** Six real terminal screenshots of the Use Case Readiness Agent (Agent A in the code), a prototype on synthetic data for the fictional Kestrel Retail Group. They show the interview, the approval screen, a person approving, a person rejecting, a Not ready result, and the refusal of a typed "approve". Each picture is from one live run each, made on 11 Dec 2026 with gemini-3.5-flash-lite. Wording differs on every run, so your own run will read differently.
 
 Everything here uses synthetic data. Estimated value in the brief comes from the requester's own assumptions and is not an achieved result.
 
